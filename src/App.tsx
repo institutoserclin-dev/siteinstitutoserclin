@@ -10,6 +10,7 @@ import Home from './pages/Home';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Pacientes } from './pages/Pacientes';
+import CrmFunil from './pages/CrmFunil';
 import { CalculadoraTaxas } from "@/components/Taxas";
 import { Relatorios } from './pages/Relatorios';
 import { Checkin } from './pages/Checkin';
@@ -76,7 +77,7 @@ export function App() {
       
       <Routes>
         {/* ==========================================
-            ROTAS PÚBLICas
+            ROTAS PÚBLICAS
             ========================================== */}
         <Route path="/" element={<Home />} /> 
         <Route path="/login" element={<Login />} />
@@ -89,6 +90,8 @@ export function App() {
             ========================================== */}
         
         {/* 1. Rotas de Subnível */}
+        <Route path="/sistema/crm" element={ <PrivateRoute><CrmFunil /></PrivateRoute> } />
+        <Route path="/crm" element={ <PrivateRoute><CrmFunil /></PrivateRoute> } />
         <Route path="/sistema/pacientes/:id" element={ <PrivateRoute><Prontuario /></PrivateRoute> } />
         <Route path="/sistema/pacientes" element={ <PrivateRoute><Pacientes /></PrivateRoute> } />
         <Route path="/sistema/relatorios" element={ <PrivateRoute><Relatorios /></PrivateRoute> } />
