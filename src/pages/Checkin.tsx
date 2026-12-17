@@ -5,7 +5,7 @@ import {
   CheckCircle, Search, Clock, ArrowRight, User,
   CalendarDays, FileText, ShoppingBag, History, Camera, LogOut,
   Check, Brain, BookOpen, Play,
-  ExternalLink, X, Sparkles, Download, Plus, Megaphone, Send
+  ExternalLink, X, Sparkles, Download, Megaphone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,40 @@ const ebooksSerClin = [
   { id: 4, titulo: "A Magia do Brincar", subtitulo: "Ludoterapia essencial", cor: "from-purple-600 to-indigo-800" },
 ];
 
+const pdfsGratuitosIniciais = [
+  {
+    id: "pdf-rotina-1",
+    titulo: "Guia de Rotina e Atenção no Dia a Dia",
+    resumo: "Leitura rápida em PDF para organizar horários, transições e foco sem sobrecarga.",
+    url: "",
+  },
+  {
+    id: "pdf-sinais-2",
+    titulo: "Sinais de Alerta e Organização Familiar",
+    resumo: "Material gratuito para acompanhar comportamentos, sono e rotina em casa.",
+    url: "",
+  },
+];
+
+const itensPagosIniciais = [
+  {
+    id: "pago-3790-1",
+    titulo: "Caderno Prático de Memória e Foco",
+    preco: "R$ 37,90",
+    resumo: "Exercícios guiados para fortalecer memória de trabalho, retenção e organização mental.",
+    checkout_url: "",
+  },
+];
+
+const materiasIniciais = [
+  {
+    id: "mat-memoria-1",
+    tag: "MEMÓRIA & COGNIÇÃO",
+    titulo: "Como a memória funciona e o que fortalece a retenção",
+    resumo: "Espaço reservado para nossas matérias e orientações sobre memória, rotina e suplementação (incluindo creatina, com avaliação clínica individualizada).",
+  },
+];
+
 export function Checkin() {
   const [identificacao, setIdentificacao] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,52 +71,12 @@ export function Checkin() {
   const [paciente, setPaciente] = useState<any>(null);
   const [agendamentos, setAgendamentos] = useState<any[]>([]);
   const [arquivos, setArquivos] = useState<any[]>([]);
-  const [postagens, setPostagens] = useState<any[]>([]);
+  const [postagensBanco, setPostagensBanco] = useState<any[]>([]);
   const [consultaHoje, setConsultaHoje] = useState<any>(null);
-  const [podeCriarPostagem, setPodeCriarPostagem] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [showPopup, setShowPopup] = useState(false);
   const [lancamentoPopup, setLancamentoPopup] = useState<any>(null);
-
-  // Modal de criação de postagem/serviço
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const [salvandoPost, setSalvandoPost] = useState(false);
-  const [novoPost, setNovoPost] = useState({
-    titulo: "",
-    categoria: "Serviço",
-    preco_label: "",
-    descricao: "",
-    checkout_url: "",
-    is_new: true,
-  });
-
-  const verificarPermissaoPostagem = async (pac: any) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const email = (user?.email || pac?.email || "").toLowerCase().trim();
-      const gestoresEmail = ["romulochaves77@gmail.com", "nahpsicologiachaves@gmail.com"];
-      const role = String(pac?.role || "").toLowerCase();
-      if (gestoresEmail.includes(email) || role === "admin" || Boolean(pac?.is_admin)) {
-        setPodeCriarPostagem(true);
-        return;
-      }
-      if (email) {
-        const { data: perfil } = await supabase
-          .from("perfis")
-          .select("role, permissao_financeiro")
-          .ilike("email", email)
-          .limit(1);
-        if (perfil && perfil[0] && (perfil[0].role === "admin" || perfil[0].permissao_financeiro)) {
-          setPodeCriarPostagem(true);
-          return;
-        }
-      }
-    } catch {
-      // ignora erro de sessão anônima no portal do paciente
-    }
-    setPodeCriarPostagem(false);
-  };
 
   const carregarPostagens = async () => {
     try {
@@ -90,10 +84,10 @@ export function Checkin() {
         .from("infoprodutos")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(30);
 
       if (!error && Array.isArray(data)) {
-        setPostagens(data);
+        setPostagensBanco(data);
         const destaqueNovo = data.find((item) => item.is_new);
         if (destaqueNovo) {
           const jaViuPopup = localStorage.getItem(`visto_popup_${destaqueNovo.id}`);
@@ -152,7 +146,6 @@ export function Checkin() {
   useEffect(() => {
     if (paciente?.id) {
       carregarPostagens();
-      verificarPermissaoPostagem(paciente);
     }
   }, [paciente?.id]);
 
@@ -262,63 +255,12 @@ export function Checkin() {
     reader.readAsDataURL(file);
   };
 
-  const handleCriarPostagem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!novoPost.titulo.trim() || !novoPost.descricao.trim()) {
-      return toast.error("Preencha o título e a descrição da postagem.");
-    }
-
-    setSalvandoPost(true);
-    try {
-      const payload: any = {
-        titulo: novoPost.titulo.trim(),
-        descricao: novoPost.descricao.trim(),
-        checkout_url: novoPost.checkout_url.trim() || null,
-        is_new: novoPost.is_new,
-        categoria: novoPost.categoria || "Serviço",
-      };
-      if (novoPost.preco_label.trim()) {
-        payload.preco_label = novoPost.preco_label.trim();
-      }
-
-      const { data, error } = await supabase
-        .from("infoprodutos")
-        .insert([payload])
-        .select("*");
-
-      if (error) throw error;
-
-      if (Array.isArray(data) && data[0]) {
-        setPostagens((prev) => [data[0], ...prev]);
-      } else {
-        await carregarPostagens();
-      }
-
-      setNovoPost({
-        titulo: "",
-        categoria: "Serviço",
-        preco_label: "",
-        descricao: "",
-        checkout_url: "",
-        is_new: true,
-      });
-      setIsPostModalOpen(false);
-      setAbaAtiva('servicos');
-      toast.success("Postagem publicada no portal!");
-    } catch (err: any) {
-      toast.error(err?.message || "Erro ao publicar postagem.");
-    } finally {
-      setSalvandoPost(false);
-    }
-  };
-
   const sair = () => {
     setPaciente(null);
     setIdentificacao("");
     setTelaAtiva(0);
     setAbaAtiva('inicio');
     setShowPopup(false);
-    setPodeCriarPostagem(false);
   };
 
   const handleComprarServico = (nomeDoServico: string, linkCheckout?: string) => {
@@ -328,9 +270,17 @@ export function Checkin() {
     }
 
     const telefoneClinica = "5568992161717";
-    const mensagem = `Olá! Sou o(a) paciente *${paciente?.nome.trim()}* e tenho interesse em contratar o *${nomeDoServico}* pelo Portal SerClin. Podem me passar as orientações?`;
+    const mensagem = `Olá! Sou o(a) paciente *${paciente?.nome.trim()}* e vi no Portal SerClin o item *${nomeDoServico}*. Gostaria de mais informações!`;
     const url = `https://wa.me/${telefoneClinica}?text=${encodeURIComponent(mensagem)}`;
     window.open(url, '_blank');
+  };
+
+  const handleAbrirPdfGratuito = (titulo: string, url?: string) => {
+    if (url && url.startsWith('http')) {
+      window.open(url, '_blank');
+      return;
+    }
+    toast.info(`Material "${titulo}" será disponibilizado em PDF em breve.`);
   };
 
   const consultasFuturas = agendamentos.filter(ag => isAfter(new Date(ag.data_inicio), endOfDay(new Date())));
@@ -338,6 +288,43 @@ export function Checkin() {
 
   const documentoRecente = arquivos.length > 0 ? arquivos[0] : null;
   const linkDocumentoRecente = documentoRecente?.url_arquivo || documentoRecente?.url || "";
+
+  const pdfsGratuitos = [
+    ...postagensBanco
+      .filter((p) => String(p.categoria || "").toLowerCase().includes("pdf") || String(p.categoria || "").toLowerCase().includes("gratuito"))
+      .map((p) => ({
+        id: p.id,
+        titulo: p.titulo,
+        resumo: p.descricao,
+        url: p.checkout_url || "",
+      })),
+    ...pdfsGratuitosIniciais,
+  ];
+
+  const itensPagos = [
+    ...postagensBanco
+      .filter((p) => !String(p.categoria || "").toLowerCase().includes("pdf") && !String(p.categoria || "").toLowerCase().includes("gratuito") && !String(p.categoria || "").toLowerCase().includes("materia"))
+      .map((p) => ({
+        id: p.id,
+        titulo: p.titulo,
+        preco: p.preco_label || "R$ 37,90",
+        resumo: p.descricao,
+        checkout_url: p.checkout_url || "",
+      })),
+    ...itensPagosIniciais,
+  ];
+
+  const materiasPortal = [
+    ...postagensBanco
+      .filter((p) => String(p.categoria || "").toLowerCase().includes("materia") || String(p.categoria || "").toLowerCase().includes("memoria"))
+      .map((p) => ({
+        id: p.id,
+        tag: (p.categoria || "MATÉRIA").toUpperCase(),
+        titulo: p.titulo,
+        resumo: p.descricao,
+      })),
+    ...materiasIniciais,
+  ];
 
   return (
     <div className="min-h-[100dvh] bg-gray-50 flex flex-col font-sans antialiased selection:bg-blue-100 relative overflow-x-hidden text-left">
@@ -355,7 +342,7 @@ export function Checkin() {
               <Sparkles size={24} className="animate-pulse" />
             </div>
             <div className="space-y-2 mb-6">
-              <span className="text-[9px] font-black tracking-widest text-secondary uppercase bg-amber-500/10 px-3 py-1 rounded-full">NOVIDADE NO PORTAL</span>
+              <span className="text-[9px] font-black tracking-widest text-secondary uppercase bg-amber-500/10 px-3 py-1 rounded-full">INFORME DO PORTAL</span>
               <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight pt-2">{lancamentoPopup.titulo}</h3>
               <p className="text-xs text-slate-500 font-medium leading-relaxed">{lancamentoPopup.descricao}</p>
             </div>
@@ -373,113 +360,6 @@ export function Checkin() {
             >
               Ver Detalhes <ArrowRight size={14} />
             </Button>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL CRIAR POSTAGEM / SERVIÇO */}
-      {isPostModalOpen && (
-        <div
-          className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/50 backdrop-blur-sm animate-in fade-in duration-200"
-          onClick={(e) => e.target === e.currentTarget && setIsPostModalOpen(false)}
-        >
-          <div className="bg-white w-full max-w-md rounded-t-[2.2rem] sm:rounded-[2.2rem] p-6 shadow-2xl border border-gray-100 max-h-[90dvh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1e3a8a] flex items-center justify-center">
-                  <Megaphone size={18} />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-[#1e3a8a] uppercase tracking-wider">Nova Postagem / Serviço</h3>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase">Aparece na aba Serviços do Portal</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsPostModalOpen(false)}
-                className="p-2 rounded-full bg-gray-100 text-gray-500 hover:text-red-500"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCriarPostagem} className="space-y-4 mt-4">
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Título da Oferta ou Aviso</label>
-                <Input
-                  required
-                  placeholder="Ex: Avaliação Online Adolescentes / Grupo TEA"
-                  value={novoPost.titulo}
-                  onChange={(e) => setNovoPost({ ...novoPost, titulo: e.target.value })}
-                  className="bg-gray-50 border-none h-11 rounded-xl text-sm font-bold text-gray-800"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Categoria</label>
-                  <select
-                    value={novoPost.categoria}
-                    onChange={(e) => setNovoPost({ ...novoPost, categoria: e.target.value })}
-                    className="w-full bg-gray-50 border-none h-11 rounded-xl px-3 text-xs font-bold text-gray-800"
-                  >
-                    <option value="Serviço">Serviço Clínico</option>
-                    <option value="Grupo">Grupo Terapêutico</option>
-                    <option value="E-book">Material / E-book</option>
-                    <option value="Aviso">Aviso Importante</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Valor / Condição</label>
-                  <Input
-                    placeholder="Ex: R$ 220 ou 12x de 114"
-                    value={novoPost.preco_label}
-                    onChange={(e) => setNovoPost({ ...novoPost, preco_label: e.target.value })}
-                    className="bg-gray-50 border-none h-11 rounded-xl text-xs font-bold text-gray-800"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Descrição para o Paciente</label>
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Explique o benefício, formato ou como funciona..."
-                  value={novoPost.descricao}
-                  onChange={(e) => setNovoPost({ ...novoPost, descricao: e.target.value })}
-                  className="w-full bg-gray-50 border-none rounded-xl p-3 text-xs font-medium text-gray-800 resize-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Link de Checkout / Pagamento (Opcional)</label>
-                <Input
-                  placeholder="https://invoice.infinitepay.io/... (vazio abre WhatsApp)"
-                  value={novoPost.checkout_url}
-                  onChange={(e) => setNovoPost({ ...novoPost, checkout_url: e.target.value })}
-                  className="bg-gray-50 border-none h-11 rounded-xl text-xs font-medium text-gray-800"
-                />
-              </div>
-
-              <label className="flex items-center gap-2.5 bg-amber-50 p-3 rounded-xl border border-amber-100 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={novoPost.is_new}
-                  onChange={(e) => setNovoPost({ ...novoPost, is_new: e.target.checked })}
-                  className="w-4 h-4 accent-[#1e3a8a] rounded"
-                />
-                <span className="text-[11px] font-bold text-amber-900">Destacar como novidade no portal</span>
-              </label>
-
-              <Button
-                type="submit"
-                disabled={salvandoPost}
-                className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase text-xs tracking-widest h-12 rounded-xl shadow-lg flex items-center justify-center gap-2"
-              >
-                <Send size={15} /> {salvandoPost ? "Publicando..." : "Publicar Agora"}
-              </Button>
-            </form>
           </div>
         </div>
       )}
@@ -526,20 +406,9 @@ export function Checkin() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {podeCriarPostagem && (
-                <button
-                  type="button"
-                  onClick={() => setIsPostModalOpen(true)}
-                  className="px-3 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-full font-black text-[10px] uppercase tracking-wider flex items-center gap-1 shadow transition"
-                >
-                  <Plus size={14} strokeWidth={3} /> Postar
-                </button>
-              )}
-              <button onClick={sair} className="p-2.5 bg-white/10 rounded-full hover:bg-white/20 transition" title="Sair">
-                <LogOut size={18} className="text-white" />
-              </button>
-            </div>
+            <button onClick={sair} className="p-2.5 bg-white/10 rounded-full hover:bg-white/20 transition shrink-0" title="Sair">
+              <LogOut size={18} className="text-white" />
+            </button>
           </div>
 
           {/* CONTEÚDO ROLÁVEL */}
@@ -561,17 +430,15 @@ export function Checkin() {
                         <p className="text-xs text-slate-600 font-medium">Seu documento clínico está pronto para baixar ou abrir.</p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 gap-2 mt-1">
-                      <a
-                        href={linkDocumentoRecente}
-                        target="_blank"
-                        rel="noreferrer"
-                        download
-                        className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-[11px] tracking-widest uppercase py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-md transition-all"
-                      >
-                        <Download size={15} /> Baixar Laudo em PDF
-                      </a>
-                    </div>
+                    <a
+                      href={linkDocumentoRecente}
+                      target="_blank"
+                      rel="noreferrer"
+                      download
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-[11px] tracking-widest uppercase py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-md transition-all"
+                    >
+                      <Download size={15} /> Baixar Laudo em PDF
+                    </a>
                   </div>
                 ) : (
                   <button
@@ -646,7 +513,7 @@ export function Checkin() {
               </div>
             )}
 
-            {/* ABA LAUDOS (ACESSO RÁPIDO MOBILE) */}
+            {/* ABA LAUDOS */}
             {abaAtiva === 'laudos' && (
               <div className="space-y-4 animate-in fade-in duration-200">
                 <div className="flex items-center justify-between">
@@ -754,58 +621,82 @@ export function Checkin() {
               </div>
             )}
 
-            {/* ABA SERVIÇOS + POSTAGENS DINÂMICAS */}
+            {/* ABA SERVIÇOS / INFORMES / MATERIAIS */}
             {abaAtiva === 'servicos' && (
               <div className="space-y-8 animate-in fade-in duration-200 pb-4">
 
-                {podeCriarPostagem && (
-                  <button
-                    type="button"
-                    onClick={() => setIsPostModalOpen(true)}
-                    className="w-full bg-[#1e3a8a] hover:bg-black text-white rounded-2xl p-4 flex items-center justify-between shadow-md transition"
-                  >
-                    <div className="flex items-center gap-3 text-left">
-                      <Plus size={20} className="text-amber-400 shrink-0" />
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-wider">Criar Nova Postagem ou Serviço</p>
-                        <p className="text-[10px] text-blue-200">Divulgue ofertas, grupos ou avisos direto no portal</p>
-                      </div>
-                    </div>
-                    <ArrowRight size={16} />
-                  </button>
-                )}
-
-                {/* POSTAGENS PUBLICADAS NO SUPABASE */}
-                {postagens.length > 0 && (
+                {/* MATÉRIAS E INFORMAÇÕES PARA O PACIENTE ACOMPANHAR */}
+                <div className="space-y-3">
+                  <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
+                    <Megaphone size={16} className="text-[#1e3a8a]" /> Informes e Matérias
+                  </h3>
                   <div className="space-y-3">
-                    <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
-                      <Megaphone size={16} className="text-[#1e3a8a]" /> Destaques e Novidades
-                    </h3>
-                    <div className="space-y-3">
-                      {postagens.map((post) => (
-                        <div key={post.id} className="bg-white border border-blue-100 rounded-3xl p-5 shadow-sm space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[9px] font-black uppercase tracking-wider bg-blue-50 text-[#1e3a8a] px-2.5 py-1 rounded-full">
-                              {post.categoria || "Serviço"}
-                            </span>
-                            {post.preco_label && (
-                              <span className="text-xs font-black text-emerald-700">{post.preco_label}</span>
-                            )}
-                          </div>
-                          <h4 className="font-black text-base text-slate-900 leading-snug">{post.titulo}</h4>
-                          <p className="text-xs text-slate-600 leading-relaxed">{post.descricao}</p>
-                          <Button
-                            type="button"
-                            onClick={() => handleComprarServico(post.titulo, post.checkout_url)}
-                            className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-widest h-11 rounded-xl flex items-center justify-center gap-1.5"
-                          >
-                            Quero Saber Mais <ArrowRight size={13} />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
+                    {materiasPortal.map((mat) => (
+                      <div key={mat.id} className="bg-blue-50/60 border border-blue-100 rounded-3xl p-5 space-y-2">
+                        <span className="text-[9px] font-black uppercase tracking-wider bg-white text-[#1e3a8a] px-2.5 py-1 rounded-full inline-block">
+                          {mat.tag}
+                        </span>
+                        <h4 className="font-black text-sm text-slate-900 leading-snug">{mat.titulo}</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">{mat.resumo}</p>
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
+
+                {/* PDFS GRATUITOS PARA LEITURA */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
+                      <BookOpen size={16} className="text-emerald-600" /> PDFs Gratuitos para Leitura
+                    </h3>
+                    <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded uppercase">Gratuito</span>
+                  </div>
+                  <div className="space-y-3">
+                    {pdfsGratuitos.map((pdf) => (
+                      <div key={pdf.id} className="bg-white border border-gray-200 rounded-3xl p-4 shadow-sm flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-black text-gray-800 leading-snug">{pdf.titulo}</h4>
+                          <p className="text-[11px] text-gray-500 mt-1 leading-snug">{pdf.resumo}</p>
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={() => handleAbrirPdfGratuito(pdf.titulo, pdf.url)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider h-10 px-3.5 rounded-xl shrink-0"
+                        >
+                          Ler PDF
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* MATERIAIS E OFERTAS PAGAS (EX.: R$ 37,90) */}
+                <div className="space-y-3">
+                  <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
+                    <Sparkles size={16} className="text-amber-500" /> Materiais e Ofertas Especiais
+                  </h3>
+                  <div className="space-y-3">
+                    {itensPagos.map((item) => (
+                      <div key={item.id} className="bg-white border border-amber-200 rounded-3xl p-5 shadow-sm space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
+                            CONTEÚDO PRÁTICO
+                          </span>
+                          <span className="text-sm font-black text-[#1e3a8a]">{item.preco}</span>
+                        </div>
+                        <h4 className="font-black text-sm text-slate-900 leading-snug">{item.titulo}</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">{item.resumo}</p>
+                        <Button
+                          type="button"
+                          onClick={() => handleComprarServico(item.titulo, item.checkout_url)}
+                          className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-widest h-11 rounded-xl flex items-center justify-center gap-1.5"
+                        >
+                          Quero Adquirir ({item.preco}) <ArrowRight size={13} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
                 {/* GRUPO TERAPÊUTICO AUTISMO ADULTO */}
                 <div className="space-y-3">
