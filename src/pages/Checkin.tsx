@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { 
   CheckCircle, Search, Clock, ArrowRight, User, 
   CalendarDays, FileText, ShoppingBag, History, Camera, LogOut,
-  Check, Brain, AlertTriangle, BookOpen, Play, 
+  Check, Brain, BookOpen, Play, 
   ExternalLink, X, Sparkles, Download
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,13 +43,39 @@ export function Checkin() {
   const [showPopup, setShowPopup] = useState(false);
   const [lancamentoPopup, setLancamentoPopup] = useState<any>(null);
 
-  const carregarArquivos = async (pacienteId: any) => {
+  const carregarArquivos = async (pacienteId: any, dadosPaciente?: any) => {
+    const listaFinal: any[] = [];
+
     const { data } = await supabase
       .from('pacientes_arquivos')
       .select('*')
       .eq('paciente_id', pacienteId)
       .order('created_at', { ascending: false });
-    if (data) setArquivos(data);
+
+    if (Array.isArray(data)) {
+      listaFinal.push(...data);
+    }
+
+    const pacRef = dadosPaciente || paciente;
+    if (pacRef?.laudo_url) {
+      const jaExiste = listaFinal.some(
+        (item) => (item.url_arquivo || item.url) === pacRef.laudo_url
+      );
+      if (!jaExiste) {
+        const nomeExtraido =
+          String(pacRef.laudo_url).split('/').pop()?.split('?')[0] || 'Laudo_Clinico.pdf';
+        listaFinal.unshift({
+          id: `pac-laudo-${pacienteId}`,
+          paciente_id: pacienteId,
+          nome_arquivo: nomeExtraido,
+          tipo_documento: 'Laudo',
+          url_arquivo: pacRef.laudo_url,
+          created_at: pacRef.laudo_anexado_em || new Date().toISOString(),
+        });
+      }
+    }
+
+    setArquivos(listaFinal);
   };
 
   const checarNovoEbookPopup = async () => {
@@ -76,7 +102,7 @@ export function Checkin() {
 
   useEffect(() => {
     if (paciente?.id && abaAtiva === 'perfil') {
-      carregarArquivos(paciente.id);
+      carregarArquivos(paciente.id, paciente);
     }
   }, [abaAtiva, paciente?.id]);
 
@@ -131,7 +157,7 @@ export function Checkin() {
       }
 
       setPaciente(pEncontrado);
-      await carregarArquivos(pEncontrado.id); 
+      await carregarArquivos(pEncontrado.id, pEncontrado); 
 
       const { data: meusAgendamentos, error: errAg } = await supabase
         .from('agendamentos')
@@ -216,6 +242,7 @@ export function Checkin() {
   const consultasPassadas = agendamentos.filter(ag => isBefore(new Date(ag.data_inicio), startOfDay(new Date())));
 
   const documentoRecente = arquivos.length > 0 ? arquivos[0] : null;
+  const linkDocumentoRecente = documentoRecente?.url_arquivo || documentoRecente?.url || "";
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans antialiased selection:bg-blue-100 relative overflow-hidden text-left">
@@ -295,7 +322,7 @@ export function Checkin() {
             {abaAtiva === 'inicio' && (
               <div className="space-y-6 animate-in fade-in">
                 
-                {documentoRecente && (
+                {documentoRecente && linkDocumentoRecente && (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-5 shadow-sm flex flex-col gap-3 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
                     <div className="flex items-start gap-3">
@@ -307,7 +334,7 @@ export function Checkin() {
                       </div>
                     </div>
                     <a 
-                      href={documentoRecente.url_arquivo} 
+                      href={linkDocumentoRecente} 
                       target="_blank" 
                       rel="noreferrer"
                       className="mt-1 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] tracking-widest uppercase py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-md transition-all"
@@ -392,7 +419,18 @@ export function Checkin() {
                             {isFalta ? 'Falta' : 'Concluído'}
                           </span>
                         </div>
-                        <Button variant="outline" className="w-full h-10 text-[10px] font-black uppercase text-blue-600 border-blue-100 bg-blue-50/50 flex gap-2 rounded-xl">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            if (linkDocumentoRecente) {
+                              window.open(linkDocumentoRecente, '_blank');
+                            } else {
+                              toast.info("Nenhum laudo ou documento liberado ainda.");
+                            }
+                          }}
+                          className="w-full h-10 text-[10px] font-black uppercase text-blue-600 border-blue-100 bg-blue-50/50 flex gap-2 rounded-xl"
+                        >
                           <FileText size={14} /> Ver Laudo / Evolução
                         </Button>
                       </div>
@@ -588,27 +626,30 @@ export function Checkin() {
                   
                   {arquivos.length > 0 ? (
                     <div className="grid grid-cols-1 gap-3">
-                      {arquivos.map((doc) => (
-                        <div key={doc.id} className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 flex items-center justify-between">
-                          <div className="flex items-center gap-3 text-left">
-                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-600 shadow-sm">
-                              <FileText size={20} />
+                      {arquivos.map((doc) => {
+                        const urlDoc = doc.url_arquivo || doc.url || "#";
+                        return (
+                          <div key={doc.id} className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3 text-left">
+                              <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-600 shadow-sm">
+                                <FileText size={20} />
+                              </div>
+                              <div className="max-w-[180px]">
+                                <p className="text-[9px] font-black text-blue-600 uppercase tracking-widest">{doc.tipo_documento || "Documento"}</p>
+                                <p className="text-[11px] font-bold text-gray-700 truncate">{doc.nome_arquivo}</p>
+                              </div>
                             </div>
-                            <div className="max-w-[180px]">
-                              <p className="text-[9px] font-black text-blue-600 uppercase tracking-widest">{doc.tipo_documento || "Documento"}</p>
-                              <p className="text-[11px] font-bold text-gray-700 truncate">{doc.nome_arquivo}</p>
-                            </div>
+                            <a 
+                              href={urlDoc} 
+                              target="_blank" 
+                              rel="noreferrer" 
+                              className="p-3 bg-white text-blue-600 rounded-xl shadow-sm hover:bg-blue-600 hover:text-white transition-all"
+                            >
+                              <ExternalLink size={18} />
+                            </a>
                           </div>
-                          <a 
-                            href={doc.url_arquivo} 
-                            target="_blank" 
-                            rel="noreferrer" 
-                            className="p-3 bg-white text-blue-600 rounded-xl shadow-sm hover:bg-blue-600 hover:text-white transition-all"
-                          >
-                            <ExternalLink size={18} />
-                          </a>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="bg-gray-50 rounded-2xl p-10 text-center border-2 border-dashed border-gray-100">
