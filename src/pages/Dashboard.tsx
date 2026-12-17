@@ -10,7 +10,7 @@ import {
   FileText, Users, GraduationCap,  
   CheckCircle, RefreshCw, Wallet, Receipt, Calculator, Scale, Search, 
   MessageCircle, Building, HandCoins, School, Send, User, Filter,
-  FileCheck
+  FileCheck, Kanban
 } from "lucide-react";  
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -571,6 +571,13 @@ export function Dashboard() {
               <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-blue-700">Pacientes</span>
             </div>
 
+            <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/crm')}>
+              <Button variant="ghost" size="icon" className="text-indigo-700 hover:bg-indigo-50 h-10 w-10">
+                <Kanban size={24}/>
+              </Button>
+              <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-indigo-700">CRM</span>
+            </div>
+
             <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/contrato')}>
               <Button variant="ghost" size="icon" className="text-amber-600 hover:bg-amber-50 h-10 w-10">
                 <FileCheck size={24} className="text-amber-600" />
@@ -732,6 +739,10 @@ export function Dashboard() {
               <div className="flex-1 overflow-y-auto p-4 space-y-1 flex flex-col">
                 <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/pacientes'); setIsMenuMobileOpen(false); }}>
                   <Users size={20} className="text-blue-700"/> Prontuários
+                </Button>
+
+                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px] text-indigo-700 bg-indigo-50/50" onClick={() => { navigate('/sistema/crm'); setIsMenuMobileOpen(false); }}>
+                  <Kanban size={20} className="text-indigo-700"/> CRM
                 </Button>
 
                 <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px] text-amber-600 bg-amber-50/50" onClick={() => { navigate('/sistema/contrato'); setIsMenuMobileOpen(false); }}>
