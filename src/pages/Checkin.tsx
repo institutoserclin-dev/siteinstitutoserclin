@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
-import { 
-  CheckCircle, Search, Clock, ArrowRight, User, 
+import {
+  CheckCircle, Search, Clock, ArrowRight, User,
   CalendarDays, FileText, ShoppingBag, History, Camera, LogOut,
-  Check, Brain, BookOpen, Play, 
-  ExternalLink, X, Sparkles, Download
+  Check, Brain, BookOpen, Play,
+  ExternalLink, X, Sparkles, Download, Plus, Megaphone, Send
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,15 +33,80 @@ export function Checkin() {
   const [identificacao, setIdentificacao] = useState("");
   const [loading, setLoading] = useState(false);
   const [telaAtiva, setTelaAtiva] = useState<0 | 1>(0);
-  const [abaAtiva, setAbaAtiva] = useState<'inicio' | 'historico' | 'servicos' | 'perfil'>('inicio');
+  const [abaAtiva, setAbaAtiva] = useState<'inicio' | 'laudos' | 'historico' | 'servicos' | 'perfil'>('inicio');
   const [paciente, setPaciente] = useState<any>(null);
   const [agendamentos, setAgendamentos] = useState<any[]>([]);
-  const [arquivos, setArquivos] = useState<any[]>([]); 
+  const [arquivos, setArquivos] = useState<any[]>([]);
+  const [postagens, setPostagens] = useState<any[]>([]);
   const [consultaHoje, setConsultaHoje] = useState<any>(null);
+  const [podeCriarPostagem, setPodeCriarPostagem] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [showPopup, setShowPopup] = useState(false);
   const [lancamentoPopup, setLancamentoPopup] = useState<any>(null);
+
+  // Modal de criação de postagem/serviço
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [salvandoPost, setSalvandoPost] = useState(false);
+  const [novoPost, setNovoPost] = useState({
+    titulo: "",
+    categoria: "Serviço",
+    preco_label: "",
+    descricao: "",
+    checkout_url: "",
+    is_new: true,
+  });
+
+  const verificarPermissaoPostagem = async (pac: any) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const email = (user?.email || pac?.email || "").toLowerCase().trim();
+      const gestoresEmail = ["romulochaves77@gmail.com", "nahpsicologiachaves@gmail.com"];
+      const role = String(pac?.role || "").toLowerCase();
+      if (gestoresEmail.includes(email) || role === "admin" || Boolean(pac?.is_admin)) {
+        setPodeCriarPostagem(true);
+        return;
+      }
+      if (email) {
+        const { data: perfil } = await supabase
+          .from("perfis")
+          .select("role, permissao_financeiro")
+          .ilike("email", email)
+          .limit(1);
+        if (perfil && perfil[0] && (perfil[0].role === "admin" || perfil[0].permissao_financeiro)) {
+          setPodeCriarPostagem(true);
+          return;
+        }
+      }
+    } catch {
+      // ignora erro de sessão anônima no portal do paciente
+    }
+    setPodeCriarPostagem(false);
+  };
+
+  const carregarPostagens = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("infoprodutos")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (!error && Array.isArray(data)) {
+        setPostagens(data);
+        const destaqueNovo = data.find((item) => item.is_new);
+        if (destaqueNovo) {
+          const jaViuPopup = localStorage.getItem(`visto_popup_${destaqueNovo.id}`);
+          if (!jaViuPopup) {
+            setLancamentoPopup(destaqueNovo);
+            setShowPopup(true);
+          }
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const carregarArquivos = async (pacienteId: any, dadosPaciente?: any) => {
     const listaFinal: any[] = [];
@@ -78,37 +143,16 @@ export function Checkin() {
     setArquivos(listaFinal);
   };
 
-  const checarNovoEbookPopup = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("infoprodutos")
-        .select("*")
-        .eq("is_new", true)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (!error && data && data.length > 0) {
-        const ultimoEbook = data[0];
-        const jaViuPopup = localStorage.getItem(`visto_popup_${ultimoEbook.id}`);
-        if (!jaViuPopup) {
-          setLancamentoPopup(ultimoEbook);
-          setShowPopup(true);
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   useEffect(() => {
-    if (paciente?.id && abaAtiva === 'perfil') {
+    if (paciente?.id && (abaAtiva === 'perfil' || abaAtiva === 'laudos')) {
       carregarArquivos(paciente.id, paciente);
     }
   }, [abaAtiva, paciente?.id]);
 
   useEffect(() => {
     if (paciente?.id) {
-      checarNovoEbookPopup();
+      carregarPostagens();
+      verificarPermissaoPostagem(paciente);
     }
   }, [paciente?.id]);
 
@@ -133,7 +177,7 @@ export function Checkin() {
   const entrarNoPortal = async (e: React.FormEvent) => {
     e.preventDefault();
     const limpo = identificacao.replace(/\D/g, "");
-    
+
     if (limpo.length < 8) return toast.error("Digite o número completo (mínimo de 8 dígitos).");
 
     setLoading(true);
@@ -157,7 +201,7 @@ export function Checkin() {
       }
 
       setPaciente(pEncontrado);
-      await carregarArquivos(pEncontrado.id, pEncontrado); 
+      await carregarArquivos(pEncontrado.id, pEncontrado);
 
       const { data: meusAgendamentos, error: errAg } = await supabase
         .from('agendamentos')
@@ -218,12 +262,63 @@ export function Checkin() {
     reader.readAsDataURL(file);
   };
 
+  const handleCriarPostagem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novoPost.titulo.trim() || !novoPost.descricao.trim()) {
+      return toast.error("Preencha o título e a descrição da postagem.");
+    }
+
+    setSalvandoPost(true);
+    try {
+      const payload: any = {
+        titulo: novoPost.titulo.trim(),
+        descricao: novoPost.descricao.trim(),
+        checkout_url: novoPost.checkout_url.trim() || null,
+        is_new: novoPost.is_new,
+        categoria: novoPost.categoria || "Serviço",
+      };
+      if (novoPost.preco_label.trim()) {
+        payload.preco_label = novoPost.preco_label.trim();
+      }
+
+      const { data, error } = await supabase
+        .from("infoprodutos")
+        .insert([payload])
+        .select("*");
+
+      if (error) throw error;
+
+      if (Array.isArray(data) && data[0]) {
+        setPostagens((prev) => [data[0], ...prev]);
+      } else {
+        await carregarPostagens();
+      }
+
+      setNovoPost({
+        titulo: "",
+        categoria: "Serviço",
+        preco_label: "",
+        descricao: "",
+        checkout_url: "",
+        is_new: true,
+      });
+      setIsPostModalOpen(false);
+      setAbaAtiva('servicos');
+      toast.success("Postagem publicada no portal!");
+    } catch (err: any) {
+      toast.error(err?.message || "Erro ao publicar postagem.");
+    } finally {
+      setSalvandoPost(false);
+    }
+  };
+
   const sair = () => {
     setPaciente(null);
     setIdentificacao("");
     setTelaAtiva(0);
     setAbaAtiva('inicio');
     setShowPopup(false);
+    setPodeCriarPostagem(false);
   };
 
   const handleComprarServico = (nomeDoServico: string, linkCheckout?: string) => {
@@ -232,7 +327,7 @@ export function Checkin() {
       return;
     }
 
-    const telefoneClinica = "5568992161717"; 
+    const telefoneClinica = "5568992161717";
     const mensagem = `Olá! Sou o(a) paciente *${paciente?.nome.trim()}* e tenho interesse em contratar o *${nomeDoServico}* pelo Portal SerClin. Podem me passar as orientações?`;
     const url = `https://wa.me/${telefoneClinica}?text=${encodeURIComponent(mensagem)}`;
     window.open(url, '_blank');
@@ -245,10 +340,11 @@ export function Checkin() {
   const linkDocumentoRecente = documentoRecente?.url_arquivo || documentoRecente?.url || "";
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans antialiased selection:bg-blue-100 relative overflow-hidden text-left">
+    <div className="min-h-[100dvh] bg-gray-50 flex flex-col font-sans antialiased selection:bg-blue-100 relative overflow-x-hidden text-left">
       <div className="absolute top-[-10%] left-[-10%] w-64 h-64 bg-blue-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-64 h-64 bg-emerald-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
 
+      {/* POPUP NOVIDADE */}
       {showPopup && lancamentoPopup && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 border border-slate-100 shadow-2xl relative flex flex-col items-center text-center">
@@ -263,9 +359,127 @@ export function Checkin() {
               <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight pt-2">{lancamentoPopup.titulo}</h3>
               <p className="text-xs text-slate-500 font-medium leading-relaxed">{lancamentoPopup.descricao}</p>
             </div>
-            <Button onClick={() => { localStorage.setItem(`visto_popup_${lancamentoPopup.id}`, "true"); setShowPopup(false); window.open(lancamentoPopup.checkout_url, '_blank'); }} className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase text-[10px] tracking-widest h-12 rounded-xl shadow-lg flex items-center justify-center gap-2">
-              Adquirir Material <ArrowRight size={14} />
+            <Button
+              onClick={() => {
+                localStorage.setItem(`visto_popup_${lancamentoPopup.id}`, "true");
+                setShowPopup(false);
+                if (lancamentoPopup.checkout_url) {
+                  window.open(lancamentoPopup.checkout_url, '_blank');
+                } else {
+                  handleComprarServico(lancamentoPopup.titulo);
+                }
+              }}
+              className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase text-[10px] tracking-widest h-12 rounded-xl shadow-lg flex items-center justify-center gap-2"
+            >
+              Ver Detalhes <ArrowRight size={14} />
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CRIAR POSTAGEM / SERVIÇO */}
+      {isPostModalOpen && (
+        <div
+          className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/50 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={(e) => e.target === e.currentTarget && setIsPostModalOpen(false)}
+        >
+          <div className="bg-white w-full max-w-md rounded-t-[2.2rem] sm:rounded-[2.2rem] p-6 shadow-2xl border border-gray-100 max-h-[90dvh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1e3a8a] flex items-center justify-center">
+                  <Megaphone size={18} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-[#1e3a8a] uppercase tracking-wider">Nova Postagem / Serviço</h3>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase">Aparece na aba Serviços do Portal</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPostModalOpen(false)}
+                className="p-2 rounded-full bg-gray-100 text-gray-500 hover:text-red-500"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCriarPostagem} className="space-y-4 mt-4">
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Título da Oferta ou Aviso</label>
+                <Input
+                  required
+                  placeholder="Ex: Avaliação Online Adolescentes / Grupo TEA"
+                  value={novoPost.titulo}
+                  onChange={(e) => setNovoPost({ ...novoPost, titulo: e.target.value })}
+                  className="bg-gray-50 border-none h-11 rounded-xl text-sm font-bold text-gray-800"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Categoria</label>
+                  <select
+                    value={novoPost.categoria}
+                    onChange={(e) => setNovoPost({ ...novoPost, categoria: e.target.value })}
+                    className="w-full bg-gray-50 border-none h-11 rounded-xl px-3 text-xs font-bold text-gray-800"
+                  >
+                    <option value="Serviço">Serviço Clínico</option>
+                    <option value="Grupo">Grupo Terapêutico</option>
+                    <option value="E-book">Material / E-book</option>
+                    <option value="Aviso">Aviso Importante</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Valor / Condição</label>
+                  <Input
+                    placeholder="Ex: R$ 220 ou 12x de 114"
+                    value={novoPost.preco_label}
+                    onChange={(e) => setNovoPost({ ...novoPost, preco_label: e.target.value })}
+                    className="bg-gray-50 border-none h-11 rounded-xl text-xs font-bold text-gray-800"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Descrição para o Paciente</label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Explique o benefício, formato ou como funciona..."
+                  value={novoPost.descricao}
+                  onChange={(e) => setNovoPost({ ...novoPost, descricao: e.target.value })}
+                  className="w-full bg-gray-50 border-none rounded-xl p-3 text-xs font-medium text-gray-800 resize-none focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Link de Checkout / Pagamento (Opcional)</label>
+                <Input
+                  placeholder="https://invoice.infinitepay.io/... (vazio abre WhatsApp)"
+                  value={novoPost.checkout_url}
+                  onChange={(e) => setNovoPost({ ...novoPost, checkout_url: e.target.value })}
+                  className="bg-gray-50 border-none h-11 rounded-xl text-xs font-medium text-gray-800"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 bg-amber-50 p-3 rounded-xl border border-amber-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={novoPost.is_new}
+                  onChange={(e) => setNovoPost({ ...novoPost, is_new: e.target.checked })}
+                  className="w-4 h-4 accent-[#1e3a8a] rounded"
+                />
+                <span className="text-[11px] font-bold text-amber-900">Destacar como novidade no portal</span>
+              </label>
+
+              <Button
+                type="submit"
+                disabled={salvandoPost}
+                className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase text-xs tracking-widest h-12 rounded-xl shadow-lg flex items-center justify-center gap-2"
+              >
+                <Send size={15} /> {salvandoPost ? "Publicando..." : "Publicar Agora"}
+              </Button>
+            </form>
           </div>
         </div>
       )}
@@ -298,54 +512,86 @@ export function Checkin() {
 
       {/* --- TELA 1: PORTAL INTERNO --- */}
       {telaAtiva === 1 && paciente && (
-        <div className="flex-1 flex flex-col z-10 w-full max-w-md mx-auto bg-white shadow-2xl min-h-screen relative pb-20">
-          
-          <div className="bg-[#1e3a8a] px-6 pt-12 pb-6 text-white rounded-b-[2rem] shadow-md flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center overflow-hidden">
-                  {paciente.foto_url ? <img src={paciente.foto_url} alt="Perfil" className="w-full h-full object-cover" /> : <User size={24} className="text-white" />}
-                </div>
+        <div className="flex-1 flex flex-col z-10 w-full max-w-md mx-auto bg-white shadow-2xl min-h-[100dvh] relative pb-24">
+
+          {/* CABEÇALHO MOBILE */}
+          <div className="bg-[#1e3a8a] px-5 pt-10 pb-6 text-white rounded-b-[2rem] shadow-md flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center overflow-hidden shrink-0">
+                {paciente.foto_url ? <img src={paciente.foto_url} alt="Perfil" className="w-full h-full object-cover" /> : <User size={24} className="text-white" />}
               </div>
-              <div>
+              <div className="truncate">
                 <p className="text-[10px] font-bold text-blue-200 uppercase tracking-widest">Bem-vindo (a),</p>
-                <h2 className="text-lg font-black uppercase leading-tight text-white">{paciente.nome.split(' ')[0]}</h2>
+                <h2 className="text-lg font-black uppercase leading-tight text-white truncate">{paciente.nome.split(' ')[0]}</h2>
               </div>
             </div>
-            <button onClick={sair} className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition">
-              <LogOut size={18} className="text-white" />
-            </button>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {podeCriarPostagem && (
+                <button
+                  type="button"
+                  onClick={() => setIsPostModalOpen(true)}
+                  className="px-3 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-full font-black text-[10px] uppercase tracking-wider flex items-center gap-1 shadow transition"
+                >
+                  <Plus size={14} strokeWidth={3} /> Postar
+                </button>
+              )}
+              <button onClick={sair} className="p-2.5 bg-white/10 rounded-full hover:bg-white/20 transition" title="Sair">
+                <LogOut size={18} className="text-white" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            
+          {/* CONTEÚDO ROLÁVEL */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-6">
+
+            {/* ABA INÍCIO */}
             {abaAtiva === 'inicio' && (
-              <div className="space-y-6 animate-in fade-in">
-                
-                {documentoRecente && linkDocumentoRecente && (
+              <div className="space-y-6 animate-in fade-in duration-200">
+
+                {/* CARD DE ACESSO RÁPIDO AO LAUDO */}
+                {documentoRecente && linkDocumentoRecente ? (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-5 shadow-sm flex flex-col gap-3 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
                     <div className="flex items-start gap-3">
-                      <FileText className="text-emerald-600 mt-0.5 shrink-0" size={20} />
-                      <div className="space-y-1">
-                        <span className="text-[9px] font-black text-emerald-700 bg-emerald-200/50 px-2 py-0.5 rounded uppercase tracking-wider">DOCUMENTO LIBERADO</span>
-                        <h4 className="text-sm font-black text-slate-800 leading-tight pt-1">{documentoRecente.nome_arquivo}</h4>
-                        <p className="text-xs text-slate-500 font-medium">Seu laudo clínico está pronto e disponível para download.</p>
+                      <FileText className="text-emerald-600 mt-0.5 shrink-0" size={22} />
+                      <div className="space-y-1 min-w-0">
+                        <span className="text-[9px] font-black text-emerald-700 bg-emerald-200/60 px-2 py-0.5 rounded uppercase tracking-wider">LAUDO DISPONÍVEL</span>
+                        <h4 className="text-sm font-black text-slate-800 leading-tight pt-1 truncate">{documentoRecente.nome_arquivo}</h4>
+                        <p className="text-xs text-slate-600 font-medium">Seu documento clínico está pronto para baixar ou abrir.</p>
                       </div>
                     </div>
-                    <a 
-                      href={linkDocumentoRecente} 
-                      target="_blank" 
-                      rel="noreferrer"
-                      className="mt-1 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] tracking-widest uppercase py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-md transition-all"
-                    >
-                      <Download size={14} /> Baixar Documento
-                    </a>
+                    <div className="grid grid-cols-1 gap-2 mt-1">
+                      <a
+                        href={linkDocumentoRecente}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-[11px] tracking-widest uppercase py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-md transition-all"
+                      >
+                        <Download size={15} /> Baixar Laudo em PDF
+                      </a>
+                    </div>
                   </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAbaAtiva('laudos')}
+                    className="w-full bg-blue-50/70 hover:bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-center justify-between text-left transition"
+                  >
+                    <div className="flex items-center gap-3">
+                      <FileText className="text-[#1e3a8a] shrink-0" size={20} />
+                      <div>
+                        <p className="text-xs font-black text-[#1e3a8a] uppercase">Área de Laudos</p>
+                        <p className="text-[11px] text-slate-500">Consulte seus documentos liberados</p>
+                      </div>
+                    </div>
+                    <ArrowRight size={16} className="text-[#1e3a8a]" />
+                  </button>
                 )}
 
                 <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest">Consulta de Hoje</h3>
-                
+
                 {consultaHoje ? (
                   <div className="bg-blue-50 border border-blue-100 rounded-3xl p-6 relative overflow-hidden shadow-sm">
                     <div className="absolute top-0 left-0 w-2 h-full bg-blue-500"></div>
@@ -382,8 +628,8 @@ export function Checkin() {
                 )}
 
                 {consultasFuturas.length > 0 && (
-                  <div className="pt-4">
-                    <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest mb-4">Próximos Agendamentos</h3>
+                  <div className="pt-2">
+                    <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest mb-3">Próximos Agendamentos</h3>
                     <div className="space-y-3">
                       {consultasFuturas.map(ag => (
                         <div key={ag.id} className="bg-white border rounded-2xl p-4 flex justify-between items-center shadow-sm">
@@ -400,8 +646,75 @@ export function Checkin() {
               </div>
             )}
 
+            {/* ABA LAUDOS (ACESSO RÁPIDO MOBILE) */}
+            {abaAtiva === 'laudos' && (
+              <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest">Meus Laudos</h3>
+                  <span className="text-[10px] font-black bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
+                    {arquivos.length} arquivo(s)
+                  </span>
+                </div>
+
+                {arquivos.length > 0 ? (
+                  <div className="space-y-3">
+                    {arquivos.map((doc) => {
+                      const urlDoc = doc.url_arquivo || doc.url || "#";
+                      return (
+                        <div key={doc.id} className="bg-white border border-gray-200 rounded-3xl p-5 shadow-sm space-y-3">
+                          <div className="flex items-start gap-3">
+                            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                              <FileText size={22} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded uppercase tracking-wider">
+                                {doc.tipo_documento || "Laudo"}
+                              </span>
+                              <h4 className="text-sm font-black text-gray-800 mt-1 break-all">{doc.nome_arquivo}</h4>
+                              {doc.created_at && (
+                                <p className="text-[11px] text-gray-400 mt-0.5">
+                                  Disponível em {format(new Date(doc.created_at), "dd/MM/yyyy 'às' HH:mm")}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            <a
+                              href={urlDoc}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                            >
+                              <ExternalLink size={14} /> Abrir
+                            </a>
+                            <a
+                              href={urlDoc}
+                              target="_blank"
+                              rel="noreferrer"
+                              download
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Download size={14} /> Baixar
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="bg-gray-50 rounded-3xl p-10 text-center border-2 border-dashed border-gray-200">
+                    <FileText className="mx-auto text-gray-300 mb-2.5" size={34} />
+                    <p className="text-xs font-black text-gray-500 uppercase">Nenhum laudo liberado ainda</p>
+                    <p className="text-[11px] text-gray-400 mt-1">Assim que sua equipe anexar, o download aparecerá aqui.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ABA HISTÓRICO */}
             {abaAtiva === 'historico' && (
-              <div className="space-y-4 animate-in fade-in">
+              <div className="space-y-4 animate-in fade-in duration-200">
                 <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest mb-4">Meu Histórico Clínico</h3>
                 {consultasPassadas.length === 0 ? (
                   <p className="text-xs text-gray-400 text-center py-10 font-bold uppercase">Nenhum histórico encontrado.</p>
@@ -426,10 +739,11 @@ export function Checkin() {
                             if (linkDocumentoRecente) {
                               window.open(linkDocumentoRecente, '_blank');
                             } else {
-                              toast.info("Nenhum laudo ou documento liberado ainda.");
+                              setAbaAtiva('laudos');
+                              toast.info("Confira a aba de Laudos para documentos disponíveis.");
                             }
                           }}
-                          className="w-full h-10 text-[10px] font-black uppercase text-blue-600 border-blue-100 bg-blue-50/50 flex gap-2 rounded-xl"
+                          className="w-full h-11 text-[10px] font-black uppercase text-blue-600 border-blue-100 bg-blue-50/50 flex gap-2 rounded-xl"
                         >
                           <FileText size={14} /> Ver Laudo / Evolução
                         </Button>
@@ -440,10 +754,60 @@ export function Checkin() {
               </div>
             )}
 
+            {/* ABA SERVIÇOS + POSTAGENS DINÂMICAS */}
             {abaAtiva === 'servicos' && (
-              <div className="space-y-8 animate-in fade-in pb-4">
-                
-                {/* 🌟 FOCO DE VENDAS 1: GRUPO TERAPÊUTICO AUTISMO ADULTO */}
+              <div className="space-y-8 animate-in fade-in duration-200 pb-4">
+
+                {podeCriarPostagem && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPostModalOpen(true)}
+                    className="w-full bg-[#1e3a8a] hover:bg-black text-white rounded-2xl p-4 flex items-center justify-between shadow-md transition"
+                  >
+                    <div className="flex items-center gap-3 text-left">
+                      <Plus size={20} className="text-amber-400 shrink-0" />
+                      <div>
+                        <p className="text-xs font-black uppercase tracking-wider">Criar Nova Postagem ou Serviço</p>
+                        <p className="text-[10px] text-blue-200">Divulgue ofertas, grupos ou avisos direto no portal</p>
+                      </div>
+                    </div>
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+
+                {/* POSTAGENS PUBLICADAS NO SUPABASE */}
+                {postagens.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
+                      <Megaphone size={16} className="text-[#1e3a8a]" /> Destaques e Novidades
+                    </h3>
+                    <div className="space-y-3">
+                      {postagens.map((post) => (
+                        <div key={post.id} className="bg-white border border-blue-100 rounded-3xl p-5 shadow-sm space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[9px] font-black uppercase tracking-wider bg-blue-50 text-[#1e3a8a] px-2.5 py-1 rounded-full">
+                              {post.categoria || "Serviço"}
+                            </span>
+                            {post.preco_label && (
+                              <span className="text-xs font-black text-emerald-700">{post.preco_label}</span>
+                            )}
+                          </div>
+                          <h4 className="font-black text-base text-slate-900 leading-snug">{post.titulo}</h4>
+                          <p className="text-xs text-slate-600 leading-relaxed">{post.descricao}</p>
+                          <Button
+                            type="button"
+                            onClick={() => handleComprarServico(post.titulo, post.checkout_url)}
+                            className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-widest h-11 rounded-xl flex items-center justify-center gap-1.5"
+                          >
+                            Quero Saber Mais <ArrowRight size={13} />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* GRUPO TERAPÊUTICO AUTISMO ADULTO */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
@@ -451,21 +815,21 @@ export function Checkin() {
                     </h3>
                     <span className="text-[9px] bg-red-100 text-red-600 font-black px-2 py-0.5 rounded uppercase tracking-wide">Apenas 8 Vagas</span>
                   </div>
-                  
+
                   <div className="bg-gradient-to-br from-[#1e3a8a] to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-blue-800 relative overflow-hidden">
                     <div className="absolute -right-6 -bottom-6 opacity-5 font-black text-9xl italic select-none pointer-events-none">8V</div>
-                    
+
                     <span className="text-[9px] font-black tracking-widest text-secondary uppercase bg-amber-500/10 px-3 py-1 rounded-full border border-secondary/20">
                       PROGRAMA EXCLUSIVO ADULTOS
                     </span>
-                    
+
                     <h4 className="font-serif font-bold italic text-2xl text-white mt-3 leading-tight">
-                      Grupo de Desenvolvimento <br/>
+                      Grupo de Desenvolvimento <br />
                       <span className="font-sans font-light text-slate-300 not-italic text-lg lowercase block mt-0.5">
                         de conexões sociais e autonomia
                       </span>
                     </h4>
-                    
+
                     <p className="text-xs text-slate-300 font-normal leading-relaxed mt-3 mb-6">
                       Desenvolvido para adultos neuroatípicos focando em comunicação prática, nuances sociais (ironia/sarcasmo), autorregulação e decodificação do ambiente profissional.
                     </p>
@@ -475,7 +839,7 @@ export function Checkin() {
                         <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Triagem Obrigatória</p>
                         <p className="text-base font-black text-secondary">R$ 100,00</p>
                       </div>
-                      <Button 
+                      <Button
                         onClick={() => handleComprarServico("Triagem OBRIGATÓRIA - Grupo Terapêutico Adulto")}
                         className="bg-secondary hover:bg-white text-primary font-black text-[10px] uppercase tracking-wider h-11 px-5 rounded-xl shadow-md transition-all shrink-0"
                       >
@@ -485,21 +849,21 @@ export function Checkin() {
                   </div>
                 </div>
 
-                {/* 🌟 FOCO DE VENDAS 2: CLUB SERCLIN */}
+                {/* CLUB SERCLIN */}
                 <div className="space-y-3">
                   <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest">Acesso de Alta Performance</h3>
-                  
+
                   <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
                     <div className="absolute right-[-20px] top-[-20px] text-white/5 text-[8rem] font-black pointer-events-none">CLUB</div>
-                    
+
                     <h4 className="font-black uppercase text-xl tracking-tight mb-1 flex items-center gap-2">
                       <Brain size={20} className="text-white animate-pulse" /> Club SerClin
                     </h4>
                     <p className="text-xs font-bold text-orange-50 uppercase mb-5 w-11/12 leading-relaxed">
                       Seu ecossistema completo de saúde, inteligência emocional e evolução contínua com condições exclusivas na clínica.
                     </p>
-                    
-                    <Button 
+
+                    <Button
                       onClick={() => handleComprarServico("Adesão ao Club SerClin", "https://invoice.infinitepay.io/plans/instituto-serclin/0HJPOIpqjg")}
                       className="w-full bg-white text-orange-600 hover:bg-orange-50 font-black text-[11px] uppercase tracking-widest h-12 rounded-xl shadow-md flex items-center justify-center gap-1.5"
                     >
@@ -508,12 +872,12 @@ export function Checkin() {
                   </div>
                 </div>
 
-                {/* CARROSSEL DE E-BOOKS ORIGINAL NETFLIX */}
+                {/* CARROSSEL DE E-BOOKS */}
                 <div className="space-y-3">
                   <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest flex items-center gap-2">
-                    <BookOpen size={18} className="text-amber-500"/> E-books SerClin
+                    <BookOpen size={18} className="text-amber-500" /> E-books SerClin
                   </h3>
-                  
+
                   <div className="flex overflow-x-auto gap-4 pb-4 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                     {ebooksSerClin.map((ebook) => (
                       <div key={ebook.id} className={`min-w-[140px] h-[200px] rounded-2xl bg-gradient-to-br ${ebook.cor} p-4 flex flex-col justify-end relative shadow-lg snap-center shrink-0 group cursor-pointer hover:scale-105 transition-transform`} onClick={() => toast.info("Em breve: Visualizador de PDF")}>
@@ -541,7 +905,7 @@ export function Checkin() {
                     <p className="text-xs font-bold text-orange-50 uppercase mb-4 w-4/5 relative z-10">
                       Desenvolvimento infantil através da ludoterapia em grupo. Em breve novas turmas!
                     </p>
-                    <Button 
+                    <Button
                       onClick={() => handleComprarServico("Oficina das Emoções (Lista de Espera)")}
                       className="bg-white text-orange-600 hover:bg-orange-50 font-black text-[10px] uppercase h-10 rounded-xl relative z-10 shadow-sm"
                     >
@@ -550,17 +914,17 @@ export function Checkin() {
                   </div>
                 </div>
 
-                {/* LISTAGEM SECUNDÁRIA DE OUTROS PROTOCOLOS PARA COMPARAÇÃO */}
+                {/* OUTROS PROTOCOLOS */}
                 <div className="space-y-4 pt-2">
                   <div className="flex flex-col space-y-1">
                     <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest">Outros Protocolos de Cuidados</h3>
                     <p className="text-[11px] text-gray-400 font-medium">Opções de manutenção emocional individual regular</p>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 gap-5">
                     {planosSerClin.map((plano, idx) => (
                       <div key={idx} className={`bg-white rounded-3xl shadow-sm border ${plano.destaque ? 'border-amber-400/60 ring-1 ring-amber-400/10' : 'border-gray-100'} p-5 relative overflow-hidden`}>
-                        
+
                         {plano.destaque && (
                           <div className="absolute top-0 right-0 bg-amber-400 text-amber-950 text-[8px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-lg shadow-sm">
                             {plano.destaque}
@@ -569,7 +933,7 @@ export function Checkin() {
 
                         <h4 className="font-black text-[#1e3a8a] text-base mb-0.5">{plano.nome}</h4>
                         <p className="text-[13px] text-gray-500 font-normal mb-3 pr-10 leading-tight">{plano.desc}</p>
-                        
+
                         <div className="flex items-end gap-1 mb-4">
                           <span className="text-sm font-bold text-gray-400">R$</span>
                           <span className="text-2xl font-black text-[#1e3a8a] leading-none">{plano.preco}</span>
@@ -587,7 +951,7 @@ export function Checkin() {
                           ))}
                         </div>
 
-                        <Button 
+                        <Button
                           onClick={() => handleComprarServico(plano.nome, plano.link)}
                           className="w-full h-11 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-gray-50 hover:bg-gray-100 text-[#1e3a8a] border border-gray-100"
                         >
@@ -601,10 +965,11 @@ export function Checkin() {
               </div>
             )}
 
+            {/* ABA PERFIL */}
             {abaAtiva === 'perfil' && (
-              <div className="space-y-6 animate-in fade-in text-center">
+              <div className="space-y-6 animate-in fade-in duration-200 text-center">
                 <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest text-left mb-6">Meu Cadastro</h3>
-                
+
                 <div className="flex flex-col items-center justify-center p-6 bg-white border border-gray-100 rounded-3xl shadow-sm">
                   <div className="relative mb-4 group">
                     <div className="w-28 h-28 rounded-full bg-gray-100 border-4 border-white shadow-lg overflow-hidden flex items-center justify-center">
@@ -621,29 +986,29 @@ export function Checkin() {
 
                 <div className="space-y-4">
                   <h3 className="font-black text-gray-800 uppercase text-[12px] tracking-[0.2em] flex items-center gap-2 px-2 text-left">
-                    <FileText size={16} className="text-blue-600"/> Meus Documentos e Laudos
+                    <FileText size={16} className="text-blue-600" /> Meus Documentos e Laudos
                   </h3>
-                  
+
                   {arquivos.length > 0 ? (
                     <div className="grid grid-cols-1 gap-3">
                       {arquivos.map((doc) => {
                         const urlDoc = doc.url_arquivo || doc.url || "#";
                         return (
                           <div key={doc.id} className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 flex items-center justify-between">
-                            <div className="flex items-center gap-3 text-left">
-                              <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-600 shadow-sm">
+                            <div className="flex items-center gap-3 text-left min-w-0">
+                              <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-600 shadow-sm shrink-0">
                                 <FileText size={20} />
                               </div>
-                              <div className="max-w-[180px]">
+                              <div className="truncate">
                                 <p className="text-[9px] font-black text-blue-600 uppercase tracking-widest">{doc.tipo_documento || "Documento"}</p>
                                 <p className="text-[11px] font-bold text-gray-700 truncate">{doc.nome_arquivo}</p>
                               </div>
                             </div>
-                            <a 
-                              href={urlDoc} 
-                              target="_blank" 
-                              rel="noreferrer" 
-                              className="p-3 bg-white text-blue-600 rounded-xl shadow-sm hover:bg-blue-600 hover:text-white transition-all"
+                            <a
+                              href={urlDoc}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-3 bg-white text-blue-600 rounded-xl shadow-sm hover:bg-blue-600 hover:text-white transition-all shrink-0"
                             >
                               <ExternalLink size={18} />
                             </a>
@@ -655,7 +1020,7 @@ export function Checkin() {
                     <div className="bg-gray-50 rounded-2xl p-10 text-center border-2 border-dashed border-gray-100">
                       <FileText className="mx-auto text-gray-200 mb-2" size={32} />
                       <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest leading-relaxed">
-                        Nenhum documento <br/> disponível para visualização.
+                        Nenhum documento <br /> disponível para visualização.
                       </p>
                     </div>
                   )}
@@ -665,8 +1030,8 @@ export function Checkin() {
                   <div>
                     <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Telefone / WhatsApp</p>
                     <p className="text-sm font-bold text-gray-700">
-                      {paciente.telefone 
-                        ? paciente.telefone.replace(/\D/g, "").length === 11 
+                      {paciente.telefone
+                        ? paciente.telefone.replace(/\D/g, "").length === 11
                           ? paciente.telefone.replace(/\D/g, "").replace(/(\d{2})(\d)(\d{4})(\d{4})/, "($1) $2 $3-$4")
                           : paciente.telefone.replace(/\D/g, "").replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3")
                         : 'Não informado'}
@@ -678,22 +1043,30 @@ export function Checkin() {
 
           </div>
 
-          <div className="absolute bottom-0 left-0 w-full bg-white border-t border-gray-100 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] pt-2 px-4 flex justify-between z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-            <button onClick={() => setAbaAtiva('inicio')} className={`flex flex-col items-center p-2 w-16 transition-colors ${abaAtiva === 'inicio' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
-              <CalendarDays size={22} className="mb-1" />
-              <span className="text-[9px] font-black uppercase tracking-widest">Início</span>
+          {/* BARRA INFERIOR MOBILE */}
+          <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] pt-2 px-2 flex justify-between z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.06)]">
+            <button onClick={() => setAbaAtiva('inicio')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'inicio' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
+              <CalendarDays size={20} className="mb-1" />
+              <span className="text-[9px] font-black uppercase tracking-wider">Início</span>
             </button>
-            <button onClick={() => setAbaAtiva('historico')} className={`flex flex-col items-center p-2 w-16 transition-colors ${abaAtiva === 'historico' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
-              <History size={22} className="mb-1" />
-              <span className="text-[9px] font-black uppercase tracking-widest">Histórico</span>
+            <button onClick={() => setAbaAtiva('laudos')} className={`flex flex-col items-center p-2 flex-1 transition-colors relative ${abaAtiva === 'laudos' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
+              <FileText size={20} className="mb-1" />
+              {arquivos.length > 0 && (
+                <span className="w-2 h-2 rounded-full bg-emerald-500 absolute top-1.5 right-5"></span>
+              )}
+              <span className="text-[9px] font-black uppercase tracking-wider">Laudos</span>
             </button>
-            <button onClick={() => setAbaAtiva('servicos')} className={`flex flex-col items-center p-2 w-16 transition-colors ${abaAtiva === 'servicos' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
-              <ShoppingBag size={22} className="mb-1" />
-              <span className="text-[9px] font-black uppercase tracking-widest">Serviços</span>
+            <button onClick={() => setAbaAtiva('historico')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'historico' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
+              <History size={20} className="mb-1" />
+              <span className="text-[9px] font-black uppercase tracking-wider">Histórico</span>
             </button>
-            <button onClick={() => setAbaAtiva('perfil')} className={`flex flex-col items-center p-2 w-16 transition-colors ${abaAtiva === 'perfil' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
-              <User size={22} className="mb-1" />
-              <span className="text-[9px] font-black uppercase tracking-widest">Perfil</span>
+            <button onClick={() => setAbaAtiva('servicos')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'servicos' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
+              <ShoppingBag size={20} className="mb-1" />
+              <span className="text-[9px] font-black uppercase tracking-wider">Serviços</span>
+            </button>
+            <button onClick={() => setAbaAtiva('perfil')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'perfil' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
+              <User size={20} className="mb-1" />
+              <span className="text-[9px] font-black uppercase tracking-wider">Perfil</span>
             </button>
           </div>
 
