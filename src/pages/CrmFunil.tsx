@@ -1,5 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Home, RefreshCw, Search, UserPlus, X, Check, Plus } from "lucide-react";
+import {
+  Home,
+  RefreshCw,
+  Search,
+  UserPlus,
+  X,
+  Check,
+  Plus,
+  Pencil,
+  MessageSquare,
+  Trash2,
+  ClipboardList,
+} from "lucide-react";
 import { supabase } from "../lib/supabase";
 import logoSer2 from "@/assets/ser2.png";
 
@@ -27,6 +39,7 @@ export interface CrmContato {
   prazo_laudo_dias: number | null;
   laudo_entregue_em: string | null;
   observacoes_crm: string | null;
+  last_message?: string | null;
   updated_at: string | null;
 }
 
@@ -39,6 +52,15 @@ interface PacienteCadastrado {
   nome_responsavel?: string | null;
   servico?: string | null;
   convenio?: string | null;
+}
+
+interface RegistroAuditoria {
+  id: string;
+  ts: string;
+  acao: string;
+  alvo: string;
+  detalhe: string;
+  status: "OK" | "ERRO";
 }
 
 interface EtapaConfig {
@@ -61,6 +83,18 @@ const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 function limparTelefone(fone: string | null | undefined): string {
   return String(fone || "").replace(/\D/g, "");
+}
+
+function agoraRioBranco(): string {
+  return new Date().toLocaleString("pt-BR", {
+    timeZone: "America/Rio_Branco",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
 function irParaHome() {
@@ -135,6 +169,9 @@ interface CardContatoCrmProps {
   onCiclarEtapa: (contato: CrmContato) => void;
   onAtualizarSessoes: (contato: CrmContato, novasSessoes: number) => void;
   onAtualizarEtapa: (contato: CrmContato, novaEtapa: CrmStage) => void;
+  onAbrirEdicao: (contato: CrmContato) => void;
+  onAbrirConversa: (contato: CrmContato) => void;
+  onExcluirContato: (contato: CrmContato) => void;
 }
 
 function CardContatoCrm({
@@ -150,6 +187,9 @@ function CardContatoCrm({
   onCiclarEtapa,
   onAtualizarSessoes,
   onAtualizarEtapa,
+  onAbrirEdicao,
+  onAbrirConversa,
+  onExcluirContato,
 }: CardContatoCrmProps) {
   const prazo = contato.prazo_laudo_dias || 30;
   const timer = calcularCronometro30Dias(contato.consultas_finalizadas_em, prazo, agoraMs);
@@ -182,29 +222,56 @@ function CardContatoCrm({
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="font-semibold text-sm text-slate-900">
+        <div className="min-w-0">
+          <div className="font-semibold text-sm text-slate-900 truncate">
             {contato.responsavel_nome || "Contato sem nome"}
           </div>
-          <div className="text-xs text-slate-600">
+          <div className="text-xs text-slate-600 truncate">
             Paciente: <strong>{contato.paciente_nome || "Não informado"}</strong>
           </div>
         </div>
-        {foneWa && !foneWa.startsWith("pac") && !foneWa.startsWith("manual") && (
-          <a
-            href={`https://wa.me/${foneWa}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs font-semibold text-[#1e3a8a] underline shrink-0"
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onAbrirEdicao(contato)}
+            title="Editar nome e vincular paciente"
+            className="text-xs font-semibold text-slate-700 hover:text-[#1e3a8a] flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-md"
           >
-            WhatsApp
-          </a>
-        )}
+            <Pencil size={11} /> Editar
+          </button>
+          <button
+            type="button"
+            disabled={salvando}
+            onClick={() => onExcluirContato(contato)}
+            title="Excluir da esteira"
+            className="text-xs font-semibold text-red-700 hover:bg-red-50 flex items-center bg-white border border-red-200 px-1.5 py-0.5 rounded-md disabled:opacity-40"
+          >
+            <Trash2 size={11} />
+          </button>
+        </div>
       </div>
 
-      <div className="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
-        <span>Serviço: {contato.servico_interesse || "Não informado"}</span>
-        {contato.turno_preferencia && <span>Turno: {contato.turno_preferencia}</span>}
+      <div className="text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <span className="truncate">Serviço: {contato.servico_interesse || "Não informado"}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onAbrirConversa(contato)}
+            className="text-[11px] font-semibold text-[#1e3a8a] hover:underline flex items-center gap-1"
+          >
+            <MessageSquare size={12} /> Conversa
+          </button>
+          {foneWa && !foneWa.startsWith("pac") && !foneWa.startsWith("manual") && (
+            <a
+              href={`https://wa.me/${foneWa}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[11px] font-semibold text-[#1e3a8a] underline"
+            >
+              WhatsApp
+            </a>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-1.5 pt-0.5">
@@ -318,6 +385,10 @@ export default function CrmFunil() {
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [colunaSobre, setColunaSobre] = useState<CrmStage | null>(null);
 
+  // Auditoria de tudo que é feito e exibido no funil
+  const [auditoriaLogs, setAuditoriaLogs] = useState<RegistroAuditoria[]>([]);
+  const [modalAuditoriaAberto, setModalAuditoriaAberto] = useState(false);
+
   // Modal de pesquisa e importação de pacientes
   const [modalPacientesAberto, setModalPacientesAberto] = useState(false);
   const [pacientesCadastrados, setPacientesCadastrados] = useState<PacienteCadastrado[]>([]);
@@ -339,6 +410,38 @@ export default function CrmFunil() {
     sessoes_previstas: 8,
   });
 
+  // Modal de edição e vínculo de paciente/responsável
+  const [cardEditando, setCardEditando] = useState<CrmContato | null>(null);
+  const [formEdicao, setFormEdicao] = useState({
+    responsavel_nome: "",
+    paciente_nome: "",
+    servico_interesse: "",
+    eOProprio: false,
+  });
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+
+  // Modal de visualização da conversa
+  const [cardConversa, setCardConversa] = useState<CrmContato | null>(null);
+  const [mensagensConversa, setMensagensConversa] = useState<string[]>([]);
+  const [carregandoConversa, setCarregandoConversa] = useState(false);
+
+  function registrarAuditoria(
+    acao: string,
+    alvo: string,
+    detalhe: string,
+    status: "OK" | "ERRO" = "OK"
+  ) {
+    const entrada: RegistroAuditoria = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      ts: agoraRioBranco(),
+      acao,
+      alvo,
+      detalhe,
+      status,
+    };
+    setAuditoriaLogs((prev) => [entrada, ...prev].slice(0, 300));
+  }
+
   useEffect(() => {
     const timer = setInterval(() => setAgoraMs(Date.now()), 60_000);
     return () => clearInterval(timer);
@@ -352,7 +455,21 @@ export default function CrmFunil() {
       .order("updated_at", { ascending: false });
 
     if (!error && Array.isArray(data)) {
-      setContatos(data as CrmContato[]);
+      const lista = data as CrmContato[];
+      setContatos(lista);
+      registrarAuditoria(
+        "CARREGAR_ESTEIRA",
+        "sara_contacts",
+        `${lista.length} registro(s) exibido(s) na esteira.`,
+        "OK"
+      );
+    } else {
+      registrarAuditoria(
+        "CARREGAR_ESTEIRA",
+        "sara_contacts",
+        error?.message || "Falha ao carregar registros.",
+        "ERRO"
+      );
     }
     setLoading(false);
   }
@@ -360,6 +477,146 @@ export default function CrmFunil() {
   useEffect(() => {
     carregarContatos();
   }, []);
+
+  async function excluirContato(contato: CrmContato) {
+    const nomeAlvo = contato.paciente_nome || contato.responsavel_nome || contato.phone || contato.id;
+    const confirmou = window.confirm(`Deseja realmente excluir "${nomeAlvo}" da esteira do CRM?`);
+    if (!confirmou) return;
+
+    setSalvandoId(contato.id);
+    const { error } = await supabase.from("sara_contacts").delete().eq("id", contato.id);
+
+    if (!error) {
+      setContatos((prev) => prev.filter((item) => item.id !== contato.id));
+      registrarAuditoria(
+        "EXCLUIR_CARD",
+        nomeAlvo,
+        `Removido da esteira (id: ${contato.id}, etapa anterior: ${contato.crm_stage || "PRIMEIRO_CONTATO"}).`,
+        "OK"
+      );
+    } else {
+      registrarAuditoria(
+        "EXCLUIR_CARD",
+        nomeAlvo,
+        error.message || "Erro ao excluir registro no Supabase.",
+        "ERRO"
+      );
+    }
+    setSalvandoId(null);
+  }
+
+  async function abrirEdicaoCard(contato: CrmContato) {
+    setCardEditando(contato);
+    const pacAtual = contato.paciente_nome || "";
+    const respAtual = contato.responsavel_nome || "";
+    const ehProprio =
+      pacAtual.toLowerCase() === "o próprio" ||
+      pacAtual.toLowerCase() === "o proprio" ||
+      (Boolean(respAtual) && respAtual.toLowerCase() === pacAtual.toLowerCase());
+
+    setFormEdicao({
+      responsavel_nome: respAtual === "Contato sem nome" ? "" : respAtual,
+      paciente_nome: pacAtual === "Não informado" ? "" : pacAtual,
+      servico_interesse: contato.servico_interesse || "",
+      eOProprio: ehProprio,
+    });
+
+    if (pacientesCadastrados.length === 0) {
+      const { data } = await supabase
+        .from("pacientes")
+        .select("id, nome, telefone, cpf")
+        .order("nome", { ascending: true })
+        .limit(300);
+      if (Array.isArray(data)) {
+        setPacientesCadastrados(data as PacienteCadastrado[]);
+      }
+    }
+  }
+
+  async function salvarEdicaoCard(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cardEditando) return;
+
+    setSalvandoEdicao(true);
+    try {
+      const respLimpo = formEdicao.responsavel_nome.trim() || null;
+      const pacLimpo = formEdicao.eOProprio
+        ? respLimpo || formEdicao.paciente_nome.trim() || "o próprio"
+        : formEdicao.paciente_nome.trim() || null;
+
+      const patch = {
+        responsavel_nome: respLimpo,
+        paciente_nome: pacLimpo,
+        servico_interesse: formEdicao.servico_interesse.trim() || null,
+        updated_at: new Date().toISOString(),
+      };
+
+      await persistirPatchContato(
+        cardEditando.id,
+        patch,
+        "EDITAR_VINCULO",
+        `Responsável: "${respLimpo || "-"}" | Paciente: "${pacLimpo || "-"}" | Serviço: "${patch.servico_interesse || "-"}"`
+      );
+      setCardEditando(null);
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  }
+
+  async function abrirConversaCard(contato: CrmContato) {
+    setCardConversa(contato);
+    setMensagensConversa([]);
+    setCarregandoConversa(true);
+
+    try {
+      const foneLimpo = limparTelefone(contato.phone);
+      const linhas: string[] = [];
+
+      if (foneLimpo) {
+        const { data: rows } = await supabase
+          .from("n8n_chat_histories")
+          .select("id, session_id, message")
+          .ilike("session_id", `%${foneLimpo.slice(-8)}%`)
+          .order("id", { ascending: true })
+          .limit(100);
+
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            let msgObj: any = row.message;
+            if (typeof msgObj === "string") {
+              try {
+                msgObj = JSON.parse(msgObj);
+              } catch {
+                msgObj = { content: msgObj };
+              }
+            }
+            const tipo = msgObj?.type || msgObj?.role || "";
+            const conteudo = String(msgObj?.content ?? msgObj?.text ?? "")
+              .replace(/\|\|[\s\S]*?\|\|/g, "")
+              .trim();
+            if (!conteudo) continue;
+            const autor =
+              tipo === "ai" || tipo === "assistant" || tipo === "bot" ? "Sara" : "Contato";
+            linhas.push(`${autor}: ${conteudo}`);
+          }
+        }
+      }
+
+      if (linhas.length === 0 && contato.last_message) {
+        linhas.push(`Última mensagem: ${contato.last_message}`);
+      }
+
+      setMensagensConversa(linhas);
+      registrarAuditoria(
+        "VER_CONVERSA",
+        contato.responsavel_nome || contato.phone || contato.id,
+        `${linhas.length} linha(s) carregada(s) do histórico.`,
+        "OK"
+      );
+    } finally {
+      setCarregandoConversa(false);
+    }
+  }
 
   async function abrirModalPesquisaPacientes() {
     setModalPacientesAberto(true);
@@ -428,6 +685,7 @@ export default function CrmFunil() {
     try {
       const agoraIso = new Date().toISOString();
       const novosRegistros = escolhidos.map((pac) => montarRegistroCrm(pac, etapaDestinoImport, agoraIso));
+      const nomes = escolhidos.map((p) => p.nome || `ID ${p.id}`).join(", ");
 
       const { data: inseridos, error: errInsert } = await supabase
         .from("sara_contacts")
@@ -436,8 +694,20 @@ export default function CrmFunil() {
 
       if (!errInsert && Array.isArray(inseridos)) {
         setContatos((prev) => [...(inseridos as CrmContato[]), ...prev]);
+        registrarAuditoria(
+          "IMPORTAR_PACIENTES",
+          nomes,
+          `${escolhidos.length} paciente(s) importado(s) para etapa ${etapaDestinoImport}.`,
+          "OK"
+        );
       } else {
         await carregarContatos();
+        registrarAuditoria(
+          "IMPORTAR_PACIENTES",
+          nomes,
+          errInsert?.message || "Importação enviada; esteira recarregada.",
+          errInsert ? "ERRO" : "OK"
+        );
       }
       setModalPacientesAberto(false);
     } finally {
@@ -479,8 +749,20 @@ export default function CrmFunil() {
 
       if (!error && Array.isArray(inseridos) && inseridos[0]) {
         setContatos((prev) => [inseridos[0] as CrmContato, ...prev]);
+        registrarAuditoria(
+          "CRIAR_CARD",
+          payload.paciente_nome || foneLimpo,
+          `Card criado manualmente na etapa ${payload.crm_stage}.`,
+          "OK"
+        );
       } else {
         await carregarContatos();
+        registrarAuditoria(
+          "CRIAR_CARD",
+          payload.paciente_nome || foneLimpo,
+          error?.message || "Falha ao criar card.",
+          error ? "ERRO" : "OK"
+        );
       }
 
       setModalNovoAberto(false);
@@ -498,12 +780,29 @@ export default function CrmFunil() {
     }
   }
 
-  async function persistirPatchContato(contatoId: string, patch: Partial<CrmContato> & { updated_at: string }) {
+  async function persistirPatchContato(
+    contatoId: string,
+    patch: Partial<CrmContato> & { updated_at: string },
+    acaoAuditoria = "ATUALIZAR_CARD",
+    detalheAuditoria = "Campos atualizados."
+  ) {
     setSalvandoId(contatoId);
+    const alvoAtual = contatos.find((c) => c.id === contatoId);
+    const nomeAlvo =
+      alvoAtual?.paciente_nome || alvoAtual?.responsavel_nome || alvoAtual?.phone || contatoId;
+
     const { error } = await supabase.from("sara_contacts").update(patch).eq("id", contatoId);
     if (!error) {
       setContatos((prev) =>
         prev.map((item) => (item.id === contatoId ? { ...item, ...patch } : item))
+      );
+      registrarAuditoria(acaoAuditoria, nomeAlvo, detalheAuditoria, "OK");
+    } else {
+      registrarAuditoria(
+        acaoAuditoria,
+        nomeAlvo,
+        error.message || "Falha ao salvar alteração no Supabase.",
+        "ERRO"
       );
     }
     setSalvandoId(null);
@@ -527,7 +826,12 @@ export default function CrmFunil() {
       patch.laudo_entregue_em = agoraIso;
     }
 
-    await persistirPatchContato(contato.id, patch);
+    await persistirPatchContato(
+      contato.id,
+      patch,
+      "MOVER_ETAPA",
+      `Etapa: ${contato.crm_stage || "PRIMEIRO_CONTATO"} → ${novaEtapa}.`
+    );
   }
 
   function moverPorSeta(contato: CrmContato, direcao: -1 | 1) {
@@ -569,7 +873,12 @@ export default function CrmFunil() {
       }
     }
 
-    await persistirPatchContato(contato.id, patch);
+    await persistirPatchContato(
+      contato.id,
+      patch,
+      "ATUALIZAR_SESSOES",
+      `Sessões concluídas: ${valorLimpo}/${previstas}.`
+    );
   }
 
   const filtrados = useMemo(() => {
@@ -675,6 +984,14 @@ export default function CrmFunil() {
 
             <button
               type="button"
+              onClick={() => setModalAuditoriaAberto(true)}
+              className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 flex items-center gap-1.5"
+            >
+              <ClipboardList size={14} /> Auditoria ({auditoriaLogs.length})
+            </button>
+
+            <button
+              type="button"
               onClick={carregarContatos}
               aria-label="Atualizar"
               title="Atualizar"
@@ -758,6 +1075,9 @@ export default function CrmFunil() {
                           onCiclarEtapa={ciclarEtapa}
                           onAtualizarSessoes={atualizarSessoes}
                           onAtualizarEtapa={atualizarEtapa}
+                          onAbrirEdicao={abrirEdicaoCard}
+                          onAbrirConversa={abrirConversaCard}
+                          onExcluirContato={excluirContato}
                         />
                       ))
                     )}
@@ -768,6 +1088,257 @@ export default function CrmFunil() {
           </div>
         )}
       </div>
+
+      {/* MODAL DE AUDITORIA */}
+      {modalAuditoriaAberto && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setModalAuditoriaAberto(false)}
+        >
+          <div className="bg-white w-full max-w-2xl rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-serif font-bold text-lg text-[#1e3a8a]">
+                  Auditoria da Esteira CRM
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Registro de ações e alterações exibidas/executadas nesta sessão.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAuditoriaLogs([])}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  Limpar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalAuditoriaAberto(false)}
+                  className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2 bg-slate-50">
+              {auditoriaLogs.length === 0 ? (
+                <p className="text-sm text-slate-400 text-center py-8">
+                  Nenhuma ação registrada ainda.
+                </p>
+              ) : (
+                auditoriaLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className={`rounded-2xl border p-3 text-xs space-y-1 bg-white ${
+                      log.status === "ERRO" ? "border-red-200" : "border-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-bold px-2 py-0.5 rounded-md text-[10px] ${
+                          log.status === "ERRO"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-blue-50 text-[#1e3a8a]"
+                        }`}
+                      >
+                        {log.acao}
+                      </span>
+                      <span className="text-[11px] text-slate-400">{log.ts}</span>
+                    </div>
+                    <div className="font-semibold text-slate-900">Alvo: {log.alvo}</div>
+                    <div className="text-slate-600">{log.detalhe}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL EDITAR / VINCULAR PACIENTE E RESPONSÁVEL */}
+      {cardEditando && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setCardEditando(null)}
+        >
+          <div className="bg-white w-full max-w-md rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-serif font-bold text-lg text-[#1e3a8a]">
+                  Editar e Vincular Paciente
+                </h3>
+                <p className="text-xs text-slate-500">Fone: {cardEditando.phone}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCardEditando(null)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={salvarEdicaoCard} className="p-5 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Vincular a Paciente Cadastrado
+                </label>
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const pac = pacientesCadastrados.find((p) => String(p.id) === e.target.value);
+                    if (pac && pac.nome) {
+                      setFormEdicao((prev) => ({
+                        ...prev,
+                        paciente_nome: pac.nome || "",
+                        responsavel_nome: prev.responsavel_nome || pac.nome || "",
+                      }));
+                    }
+                  }}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50"
+                >
+                  <option value="">Selecione um paciente para preencher...</option>
+                  {pacientesCadastrados.map((p) => (
+                    <option key={String(p.id)} value={String(p.id)}>
+                      {p.nome} {p.telefone ? `(${p.telefone})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Nome de quem fala (Responsável)
+                </label>
+                <input
+                  type="text"
+                  value={formEdicao.responsavel_nome}
+                  onChange={(e) =>
+                    setFormEdicao((prev) => ({ ...prev, responsavel_nome: e.target.value }))
+                  }
+                  placeholder="Ex: Ana Paula"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formEdicao.eOProprio}
+                  onChange={(e) =>
+                    setFormEdicao((prev) => ({
+                      ...prev,
+                      eOProprio: e.target.checked,
+                      paciente_nome: e.target.checked ? "o próprio" : prev.paciente_nome,
+                    }))
+                  }
+                  className="w-4 h-4 accent-[#1e3a8a]"
+                />
+                A pessoa que fala é o próprio paciente
+              </label>
+
+              {!formEdicao.eOProprio && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Nome do Paciente
+                  </label>
+                  <input
+                    type="text"
+                    value={formEdicao.paciente_nome}
+                    onChange={(e) =>
+                      setFormEdicao((prev) => ({ ...prev, paciente_nome: e.target.value }))
+                    }
+                    placeholder="Nome do paciente"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Serviço de Interesse
+                </label>
+                <input
+                  type="text"
+                  value={formEdicao.servico_interesse}
+                  onChange={(e) =>
+                    setFormEdicao((prev) => ({ ...prev, servico_interesse: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCardEditando(null)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={salvandoEdicao}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#1e3a8a] text-white hover:opacity-95"
+                >
+                  {salvandoEdicao ? "Salvando..." : "Salvar Vínculo"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL VER CONVERSA */}
+      {cardConversa && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setCardConversa(null)}
+        >
+          <div className="bg-white w-full max-w-lg rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-serif font-bold text-lg text-[#1e3a8a]">
+                  Conversa — {cardConversa.responsavel_nome || cardConversa.phone}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Paciente: {cardConversa.paciente_nome || "Não informado"} • Tel:{" "}
+                  {cardConversa.phone}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCardConversa(null)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-2.5 bg-slate-50">
+              {carregandoConversa ? (
+                <p className="text-sm text-slate-500 text-center py-6">Carregando histórico...</p>
+              ) : mensagensConversa.length === 0 ? (
+                <p className="text-sm text-slate-400 text-center py-6">
+                  Nenhuma mensagem encontrada no histórico desse número.
+                </p>
+              ) : (
+                mensagensConversa.map((linha, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-800 whitespace-pre-wrap"
+                  >
+                    {linha}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE PESQUISA E IMPORTAÇÃO DE PACIENTES CADASTRADOS */}
       {modalPacientesAberto && (
