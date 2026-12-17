@@ -39,7 +39,6 @@ interface PacienteCadastrado {
   nome_responsavel?: string | null;
   servico?: string | null;
   convenio?: string | null;
-  status?: string | null;
 }
 
 interface EtapaConfig {
@@ -191,7 +190,7 @@ function CardContatoCrm({
             Paciente: <strong>{contato.paciente_nome || "Não informado"}</strong>
           </div>
         </div>
-        {foneWa && !foneWa.startsWith("pac") && (
+        {foneWa && !foneWa.startsWith("pac") && !foneWa.startsWith("manual") && (
           <a
             href={`https://wa.me/${foneWa}`}
             target="_blank"
@@ -311,8 +310,7 @@ function CardContatoCrm({
 export default function CrmFunil() {
   const [contatos, setContatos] = useState<CrmContato[]>([]);
   const [loading, setLoading] = useState(true);
-  const [importandoSistema, setImportandoSistema] = useState(false);
-  const [etapaImportacao, setEtapaImportacao] = useState<CrmStage>("AGENDAMENTO");
+  const [salvandoImportacao, setSalvandoImportacao] = useState(false);
   const [busca, setBusca] = useState("");
   const [etapaFiltro, setEtapaFiltro] = useState<string>("TODAS");
   const [agoraMs, setAgoraMs] = useState<number>(Date.now());
@@ -320,14 +318,15 @@ export default function CrmFunil() {
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [colunaSobre, setColunaSobre] = useState<CrmStage | null>(null);
 
-  // Modal de pesquisa e importação de pacientes ativos/cadastrados
+  // Modal de pesquisa e importação de pacientes
   const [modalPacientesAberto, setModalPacientesAberto] = useState(false);
   const [pacientesCadastrados, setPacientesCadastrados] = useState<PacienteCadastrado[]>([]);
   const [carregandoPacientes, setCarregandoPacientes] = useState(false);
   const [buscaPacienteModal, setBuscaPacienteModal] = useState("");
+  const [etapaDestinoImport, setEtapaDestinoImport] = useState<CrmStage>("AGENDAMENTO");
   const [selecionadosIds, setSelecionadosIds] = useState<Record<string, boolean>>({});
 
-  // Modal de criação manual rápida de card na esteira
+  // Modal de novo card manual
   const [modalNovoAberto, setModalNovoAberto] = useState(false);
   const [salvandoNovo, setSalvandoNovo] = useState(false);
   const [novoCard, setNovoCard] = useState({
@@ -425,10 +424,10 @@ export default function CrmFunil() {
     const escolhidos = pacientesCadastrados.filter((p) => selecionadosIds[String(p.id)]);
     if (escolhidos.length === 0) return;
 
-    setImportandoSistema(true);
+    setSalvandoImportacao(true);
     try {
       const agoraIso = new Date().toISOString();
-      const novosRegistros = escolhidos.map((pac) => montarRegistroCrm(pac, etapaImportacao, agoraIso));
+      const novosRegistros = escolhidos.map((pac) => montarRegistroCrm(pac, etapaDestinoImport, agoraIso));
 
       const { data: inseridos, error: errInsert } = await supabase
         .from("sara_contacts")
@@ -442,58 +441,7 @@ export default function CrmFunil() {
       }
       setModalPacientesAberto(false);
     } finally {
-      setImportandoSistema(false);
-    }
-  }
-
-  async function importarPacientesDoSistema() {
-    setImportandoSistema(true);
-    try {
-      const { data: pacientesDb, error } = await supabase
-        .from("pacientes")
-        .select("*")
-        .order("id", { ascending: false })
-        .limit(200);
-
-      if (error || !Array.isArray(pacientesDb)) return;
-
-      const telefonesExistentes = new Set(
-        contatos.map((c) => limparTelefone(c.phone)).filter(Boolean)
-      );
-      const nomesExistentes = new Set(
-        contatos.map((c) => String(c.paciente_nome || "").trim().toLowerCase()).filter(Boolean)
-      );
-
-      const agoraIso = new Date().toISOString();
-      const novosRegistros: Partial<CrmContato>[] = [];
-
-      for (const pac of pacientesDb) {
-        const nomePac = String(pac.nome || "").trim();
-        const foneLimpo = limparTelefone(pac.telefone);
-        if (!nomePac && !foneLimpo) continue;
-        if (foneLimpo && telefonesExistentes.has(foneLimpo)) continue;
-        if (nomePac && nomesExistentes.has(nomePac.toLowerCase())) continue;
-
-        novosRegistros.push(montarRegistroCrm(pac, etapaImportacao, agoraIso));
-
-        if (foneLimpo) telefonesExistentes.add(foneLimpo);
-        if (nomePac) nomesExistentes.add(nomePac.toLowerCase());
-      }
-
-      if (novosRegistros.length > 0) {
-        const { data: inseridos, error: errInsert } = await supabase
-          .from("sara_contacts")
-          .insert(novosRegistros)
-          .select("*");
-
-        if (!errInsert && Array.isArray(inseridos)) {
-          setContatos((prev) => [...(inseridos as CrmContato[]), ...prev]);
-        } else {
-          await carregarContatos();
-        }
-      }
-    } finally {
-      setImportandoSistema(false);
+      setSalvandoImportacao(false);
     }
   }
 
@@ -720,32 +668,10 @@ export default function CrmFunil() {
             <button
               type="button"
               onClick={() => setModalNovoAberto(true)}
-              className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1"
+              className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#C9A227] text-slate-950 hover:opacity-95 flex items-center gap-1"
             >
               <Plus size={14} /> Novo Card
             </button>
-
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-              <select
-                value={etapaImportacao}
-                onChange={(e) => setEtapaImportacao(e.target.value as CrmStage)}
-                className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
-              >
-                {ETAPAS.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    Entrar em: {e.titulo}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={importandoSistema}
-                onClick={importarPacientesDoSistema}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#C9A227] text-slate-950 hover:opacity-95 disabled:opacity-60"
-              >
-                {importandoSistema ? "Importando..." : "+ Puxar do Sistema"}
-              </button>
-            </div>
 
             <button
               type="button"
@@ -876,19 +802,19 @@ export default function CrmFunil() {
                   autoFocus
                   value={buscaPacienteModal}
                   onChange={(e) => setBuscaPacienteModal(e.target.value)}
-                  placeholder="Digite nome, telefone ou CPF do paciente..."
+                  placeholder="Digite nome, telefone ou CPF..."
                   className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
                 />
               </div>
 
               <select
-                value={etapaImportacao}
-                onChange={(e) => setEtapaImportacao(e.target.value as CrmStage)}
+                value={etapaDestinoImport}
+                onChange={(e) => setEtapaDestinoImport(e.target.value as CrmStage)}
                 className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium"
               >
                 {ETAPAS.map((e) => (
                   <option key={e.id} value={e.id}>
-                    Etapa: {e.titulo}
+                    {e.titulo}
                   </option>
                 ))}
               </select>
@@ -899,7 +825,7 @@ export default function CrmFunil() {
                 <p className="text-sm text-slate-500 text-center py-8">Buscando pacientes...</p>
               ) : pacientesFiltradosModal.length === 0 ? (
                 <p className="text-sm text-slate-400 text-center py-8">
-                  Nenhum paciente encontrado com esse termo.
+                  Nenhum paciente encontrado.
                 </p>
               ) : (
                 pacientesFiltradosModal.map((pac) => {
@@ -965,12 +891,12 @@ export default function CrmFunil() {
                 </button>
                 <button
                   type="button"
-                  disabled={importandoSistema || totalSelecionados === 0}
+                  disabled={salvandoImportacao || totalSelecionados === 0}
                   onClick={importarSelecionados}
                   className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#1e3a8a] text-white hover:opacity-95 disabled:opacity-40 flex items-center gap-1.5"
                 >
                   <UserPlus size={14} />
-                  {importandoSistema ? "Importando..." : `Importar (${totalSelecionados})`}
+                  {salvandoImportacao ? "Importando..." : `Importar (${totalSelecionados})`}
                 </button>
               </div>
             </div>
@@ -1032,7 +958,7 @@ export default function CrmFunil() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Etapa Inicial</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Etapa</label>
                   <select
                     value={novoCard.crm_stage}
                     onChange={(e) => setNovoCard({ ...novoCard, crm_stage: e.target.value as CrmStage })}
@@ -1048,7 +974,7 @@ export default function CrmFunil() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Serviço / Atendimento</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Serviço</label>
                 <input
                   type="text"
                   value={novoCard.servico_interesse}
