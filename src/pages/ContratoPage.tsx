@@ -24,16 +24,56 @@ import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import logoSer2 from '@/assets/ser2.png';
 
-export const MAPA_CRP_PROFISSIONAIS: Record<string, string> = {
+export const MAPA_REGISTRO_PROFISSIONAIS: Record<string, string> = {
   'helenara': 'CRP - 24/02216',
   'helenara chaves': 'CRP - 24/02216',
   'helenara maria da silva mendes chaves': 'CRP - 24/02216',
   'dra helenara chaves': 'CRP - 24/02216',
 };
 
-export const obterCrpProfissional = (nome: string, crpBanco?: string): string => {
-  if (crpBanco && crpBanco.trim() !== '' && crpBanco !== 'CRP') return crpBanco;
-  if (!nome) return 'CRP 24/_____';
+export const extrairRegistroDoPerfil = (prof: any): string => {
+  if (!prof) return '';
+
+  const bruto =
+    prof.registro_profissional ||
+    prof.registro ||
+    prof.crp ||
+    prof.crm ||
+    prof.conselho ||
+    '';
+
+  let limpo = String(bruto).trim();
+  if (!limpo || limpo.toUpperCase() === 'CRP' || limpo.includes('_____')) {
+    return '';
+  }
+
+  const especialidade = String(prof.especialidade || prof.cargo || prof.role || '').toLowerCase();
+  const ehMedico =
+    especialidade.includes('medic') ||
+    especialidade.includes('médic') ||
+    limpo.toLowerCase().startsWith('crm');
+  const ehPsicologo =
+    especialidade.includes('psicolog') ||
+    especialidade.includes('psicológ') ||
+    limpo.toLowerCase().startsWith('crp');
+
+  if (ehMedico && !limpo.toLowerCase().startsWith('crm')) {
+    limpo = `CRM ${limpo}`;
+  } else if (ehPsicologo && !limpo.toLowerCase().startsWith('crp')) {
+    limpo = `CRP ${limpo}`;
+  }
+
+  if (prof.rqe && !limpo.toLowerCase().includes('rqe')) {
+    limpo = `${limpo} | RQE ${String(prof.rqe).trim()}`;
+  }
+
+  return limpo;
+};
+
+export const obterRegistroProfissional = (nome: string, prof?: any): string => {
+  const doBanco = extrairRegistroDoPerfil(prof);
+  if (doBanco) return doBanco;
+  if (!nome) return '';
 
   const nomeLimpo = nome
     .normalize('NFD')
@@ -41,7 +81,7 @@ export const obterCrpProfissional = (nome: string, crpBanco?: string): string =>
     .toLowerCase()
     .trim();
 
-  for (const chave in MAPA_CRP_PROFISSIONAIS) {
+  for (const chave in MAPA_REGISTRO_PROFISSIONAIS) {
     const chaveLimpa = chave
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -49,11 +89,11 @@ export const obterCrpProfissional = (nome: string, crpBanco?: string): string =>
       .trim();
 
     if (nomeLimpo.includes(chaveLimpa) || chaveLimpa.includes(nomeLimpo)) {
-      return MAPA_CRP_PROFISSIONAIS[chave];
+      return MAPA_REGISTRO_PROFISSIONAIS[chave];
     }
   }
 
-  return crpBanco || 'CRP 24/_____';
+  return '';
 };
 
 type ModalidadeContrato =
@@ -70,7 +110,7 @@ export function ContratoPage() {
 
   const [equipe, setEquipe] = useState<any[]>([]);
   const [profissionalNome, setProfissionalNome] = useState('');
-  const [profissionalCrp, setProfissionalCrp] = useState('CRP - 24/02216');
+  const [profissionalRegistro, setProfissionalRegistro] = useState('');
 
   const [modalidade, setModalidade] = useState<ModalidadeContrato>('AVALIACAO_NEUROPSICOLOGICA');
   const [tempoPsicoterapiaMin, setTempoPsicoterapiaMin] = useState<string>('50');
@@ -98,10 +138,10 @@ export function ContratoPage() {
         const helenaraPadrao = filtrados.find((p: any) => (p.nome || '').toLowerCase().includes('helenara'));
         if (helenaraPadrao) {
           setProfissionalNome(helenaraPadrao.nome);
-          setProfissionalCrp(obterCrpProfissional(helenaraPadrao.nome, helenaraPadrao.crp || helenaraPadrao.conselho));
+          setProfissionalRegistro(obterRegistroProfissional(helenaraPadrao.nome, helenaraPadrao));
         } else if (filtrados.length > 0) {
           setProfissionalNome(filtrados[0].nome);
-          setProfissionalCrp(obterCrpProfissional(filtrados[0].nome, filtrados[0].crp || filtrados[0].conselho));
+          setProfissionalRegistro(obterRegistroProfissional(filtrados[0].nome, filtrados[0]));
         }
       }
     };
@@ -167,6 +207,13 @@ export function ContratoPage() {
     return Number.isNaN(num) || num <= 0 ? 50 : num;
   })();
 
+  const registroFormatado = profissionalRegistro.trim();
+  const profissionalComRegistro = profissionalNome
+    ? registroFormatado
+      ? `${profissionalNome} (${registroFormatado})`
+      : profissionalNome
+    : '';
+
   const labelModalidade = (() => {
     switch (modalidade) {
       case 'PSICOTERAPIA':
@@ -211,7 +258,7 @@ export function ContratoPage() {
         paciente_cpf: cpfLimpo && cpfLimpo.length === 11 ? cpfLimpo : (cpfPaciente || null),
         paciente_telefone: foneLimpo,
         profissional_nome: profissionalNome,
-        profissional_crp: profissionalCrp,
+        profissional_crp: registroFormatado || null,
         valor: valorNumerico,
         status: 'Pendente',
       };
@@ -437,7 +484,9 @@ export function ContratoPage() {
         doc.setFontSize(7.5);
         doc.setTextColor(224, 231, 255);
         doc.text(profissionalNome.toUpperCase(), posX2 + largBox / 2, y + 10.5, { align: 'center' });
-        doc.text(profissionalCrp, posX2 + largBox / 2, y + 15, { align: 'center' });
+        if (registroFormatado) {
+          doc.text(registroFormatado, posX2 + largBox / 2, y + 15, { align: 'center' });
+        }
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(6.5);
@@ -473,7 +522,9 @@ export function ContratoPage() {
         doc.setFontSize(7);
         doc.setTextColor(71, 85, 105);
         doc.text(profissionalNome.toUpperCase(), pX2 + largLinha / 2, y + 18, { align: 'center' });
-        doc.text(profissionalCrp, pX2 + largLinha / 2, y + 21.5, { align: 'center' });
+        if (registroFormatado) {
+          doc.text(registroFormatado, pX2 + largLinha / 2, y + 21.5, { align: 'center' });
+        }
       }
 
       doc.save(`Contrato_${buscaPaciente.trim().replace(/\s+/g, '_')}.pdf`);
@@ -639,7 +690,7 @@ export function ContratoPage() {
                 onValueChange={(val) => {
                   setProfissionalNome(val);
                   const prof = equipe.find((p) => p.nome === val);
-                  setProfissionalCrp(obterCrpProfissional(val, prof?.crp || prof?.conselho));
+                  setProfissionalRegistro(obterRegistroProfissional(val, prof));
                 }}
               >
                 <SelectTrigger className="bg-gray-50 border-none h-11 font-bold text-sm">
@@ -653,6 +704,18 @@ export function ContratoPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-gray-500 uppercase">
+                Registro Profissional (CRP / CRM / RQE — Opcional)
+              </label>
+              <Input
+                placeholder="Ex: CRP 24/02216, CRM 1810 ou deixe vazio"
+                value={profissionalRegistro}
+                onChange={(e) => setProfissionalRegistro(e.target.value)}
+                className="bg-gray-50 border-none h-11 font-bold text-sm"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -730,7 +793,9 @@ export function ContratoPage() {
               <p className="text-gray-700"><strong>Paciente:</strong> {buscaPaciente ? buscaPaciente.toUpperCase() : '_____________________'}</p>
               <p className="text-gray-700"><strong>CPF:</strong> {cpfPaciente || '___.___.___-__'}</p>
               <p className="text-gray-700"><strong>Modalidade:</strong> {labelModalidade}</p>
-              <p className="text-gray-700"><strong>Profissional:</strong> {profissionalNome || '_____________________'} ({profissionalCrp})</p>
+              <p className="text-gray-700">
+                <strong>Profissional:</strong> {profissionalComRegistro || '_____________________'}
+              </p>
               <p className="text-gray-700"><strong>Valor:</strong> R$ {valorContrato}</p>
             </div>
 
@@ -779,7 +844,9 @@ export function ContratoPage() {
               </div>
               <div className="w-full sm:w-1/2 border-t border-gray-300 pt-2">
                 <span className="block text-[11px] font-bold text-gray-800 uppercase">{profissionalNome || 'Profissional Responsável'}</span>
-                <span className="text-[9px] text-gray-400 uppercase">{profissionalCrp}</span>
+                {registroFormatado && (
+                  <span className="text-[9px] text-gray-400 uppercase block">{registroFormatado}</span>
+                )}
               </div>
             </div>
           </Card>
