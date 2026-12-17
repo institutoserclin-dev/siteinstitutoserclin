@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Home, RefreshCw } from "lucide-react";
+import { Home, RefreshCw, Search, UserPlus, X, Check } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import logoSer2 from "@/assets/ser2.png";
 
@@ -28,6 +28,17 @@ export interface CrmContato {
   laudo_entregue_em: string | null;
   observacoes_crm: string | null;
   updated_at: string | null;
+}
+
+interface PacienteCadastrado {
+  id: number | string;
+  nome?: string | null;
+  telefone?: string | null;
+  cpf?: string | null;
+  responsavel?: string | null;
+  nome_responsavel?: string | null;
+  servico?: string | null;
+  convenio?: string | null;
 }
 
 interface EtapaConfig {
@@ -308,6 +319,13 @@ export default function CrmFunil() {
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [colunaSobre, setColunaSobre] = useState<CrmStage | null>(null);
 
+  // Modal de pesquisa e importação de pacientes cadastrados
+  const [modalPacientesAberto, setModalPacientesAberto] = useState(false);
+  const [pacientesCadastrados, setPacientesCadastrados] = useState<PacienteCadastrado[]>([]);
+  const [carregandoPacientes, setCarregandoPacientes] = useState(false);
+  const [buscaPacienteModal, setBuscaPacienteModal] = useState("");
+  const [selecionadosIds, setSelecionadosIds] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     const timer = setInterval(() => setAgoraMs(Date.now()), 60_000);
     return () => clearInterval(timer);
@@ -330,6 +348,86 @@ export default function CrmFunil() {
     carregarContatos();
   }, []);
 
+  async function abrirModalPesquisaPacientes() {
+    setModalPacientesAberto(true);
+    setBuscaPacienteModal("");
+    setSelecionadosIds({});
+    setCarregandoPacientes(true);
+    try {
+      const { data, error } = await supabase
+        .from("pacientes")
+        .select("*")
+        .order("nome", { ascending: true })
+        .limit(200);
+
+      if (!error && Array.isArray(data)) {
+        setPacientesCadastrados(data as PacienteCadastrado[]);
+      }
+    } finally {
+      setCarregandoPacientes(false);
+    }
+  }
+
+  function jaEstaNoCrm(pac: PacienteCadastrado): boolean {
+    const foneLimpo = limparTelefone(pac.telefone);
+    const nomeLimpo = String(pac.nome || "").trim().toLowerCase();
+
+    return contatos.some((c) => {
+      const foneCrm = limparTelefone(c.phone);
+      const nomeCrm = String(c.paciente_nome || "").trim().toLowerCase();
+      if (foneLimpo && foneCrm && foneLimpo === foneCrm) return true;
+      if (nomeLimpo && nomeCrm && nomeLimpo === nomeCrm) return true;
+      return false;
+    });
+  }
+
+  function montarRegistroCrm(pac: PacienteCadastrado, etapaDestino: CrmStage, agoraIso: string): Partial<CrmContato> {
+    const nomePac = String(pac.nome || "").trim() || "Não informado";
+    const foneLimpo = limparTelefone(pac.telefone);
+    const ehLaudoOuConcluido =
+      etapaDestino === "CONSULTAS_CONCLUIDAS" || etapaDestino === "ELABORACAO_LAUDO_30D";
+
+    return {
+      tenant_id: TENANT_ID_PADRAO,
+      phone: foneLimpo || `pac-${pac.id}`,
+      responsavel_nome: pac.responsavel || pac.nome_responsavel || nomePac,
+      paciente_nome: nomePac,
+      servico_interesse: pac.servico || pac.convenio || "Avaliação / Atendimento Clínico",
+      perfil_clinico: "GERAL",
+      crm_stage: etapaDestino,
+      sessoes_concluidas: ehLaudoOuConcluido ? 8 : 0,
+      sessoes_previstas: 8,
+      consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
+      prazo_laudo_dias: 30,
+      updated_at: agoraIso,
+    };
+  }
+
+  async function importarSelecionados() {
+    const escolhidos = pacientesCadastrados.filter((p) => selecionadosIds[String(p.id)]);
+    if (escolhidos.length === 0) return;
+
+    setImportandoSistema(true);
+    try {
+      const agoraIso = new Date().toISOString();
+      const novosRegistros = escolhidos.map((pac) => montarRegistroCrm(pac, etapaImportacao, agoraIso));
+
+      const { data: inseridos, error: errInsert } = await supabase
+        .from("sara_contacts")
+        .insert(novosRegistros)
+        .select("*");
+
+      if (!errInsert && Array.isArray(inseridos)) {
+        setContatos((prev) => [...(inseridos as CrmContato[]), ...prev]);
+      } else {
+        await carregarContatos();
+      }
+      setModalPacientesAberto(false);
+    } finally {
+      setImportandoSistema(false);
+    }
+  }
+
   async function importarPacientesDoSistema() {
     setImportandoSistema(true);
     try {
@@ -349,9 +447,6 @@ export default function CrmFunil() {
       );
 
       const agoraIso = new Date().toISOString();
-      const ehLaudoOuConcluido =
-        etapaImportacao === "CONSULTAS_CONCLUIDAS" || etapaImportacao === "ELABORACAO_LAUDO_30D";
-
       const novosRegistros: Partial<CrmContato>[] = [];
 
       for (const pac of pacientesDb) {
@@ -361,20 +456,7 @@ export default function CrmFunil() {
         if (foneLimpo && telefonesExistentes.has(foneLimpo)) continue;
         if (nomePac && nomesExistentes.has(nomePac.toLowerCase())) continue;
 
-        novosRegistros.push({
-          tenant_id: TENANT_ID_PADRAO,
-          phone: foneLimpo || `pac-${pac.id}`,
-          responsavel_nome: pac.responsavel || pac.nome_responsavel || nomePac || "Paciente do Sistema",
-          paciente_nome: nomePac || "Não informado",
-          servico_interesse: pac.servico || pac.convenio || "Avaliação / Atendimento Clínico",
-          perfil_clinico: "GERAL",
-          crm_stage: etapaImportacao,
-          sessoes_concluidas: ehLaudoOuConcluido ? 8 : 0,
-          sessoes_previstas: 8,
-          consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
-          prazo_laudo_dias: 30,
-          updated_at: agoraIso,
-        });
+        novosRegistros.push(montarRegistroCrm(pac, etapaImportacao, agoraIso));
 
         if (foneLimpo) telefonesExistentes.add(foneLimpo);
         if (nomePac) nomesExistentes.add(nomePac.toLowerCase());
@@ -486,6 +568,23 @@ export default function CrmFunil() {
     });
   }, [contatos, busca, etapaFiltro]);
 
+  const pacientesFiltradosModal = useMemo(() => {
+    const termo = buscaPacienteModal.trim().toLowerCase();
+    if (!termo) return pacientesCadastrados;
+    return pacientesCadastrados.filter((p) => {
+      const nome = String(p.nome || "").toLowerCase();
+      const fone = limparTelefone(p.telefone);
+      const cpf = String(p.cpf || "").replace(/\D/g, "");
+      const termoDigitos = termo.replace(/\D/g, "");
+      return (
+        nome.includes(termo) ||
+        (termoDigitos && (fone.includes(termoDigitos) || cpf.includes(termoDigitos)))
+      );
+    });
+  }, [pacientesCadastrados, buscaPacienteModal]);
+
+  const totalSelecionados = Object.values(selecionadosIds).filter(Boolean).length;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -538,6 +637,14 @@ export default function CrmFunil() {
                 </option>
               ))}
             </select>
+
+            <button
+              type="button"
+              onClick={abrirModalPesquisaPacientes}
+              className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#1e3a8a] bg-blue-50 text-[#1e3a8a] hover:bg-blue-100 flex items-center gap-1.5"
+            >
+              <Search size={14} /> Pesquisar Pacientes
+            </button>
 
             <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
               <select
@@ -656,6 +763,141 @@ export default function CrmFunil() {
           </div>
         )}
       </div>
+
+      {/* MODAL DE PESQUISA E IMPORTAÇÃO DE PACIENTES CADASTRADOS */}
+      {modalPacientesAberto && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setModalPacientesAberto(false)}
+        >
+          <div className="bg-white w-full max-w-2xl rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-serif font-bold text-lg text-[#1e3a8a]">
+                  Pesquisar Pacientes Cadastrados
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Selecione os pacientes para importar na etapa escolhida.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalPacientesAberto(false)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Search size={16} className="absolute left-3 top-3 text-slate-400" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={buscaPacienteModal}
+                  onChange={(e) => setBuscaPacienteModal(e.target.value)}
+                  placeholder="Digite nome, telefone ou CPF do paciente..."
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
+                />
+              </div>
+
+              <select
+                value={etapaImportacao}
+                onChange={(e) => setEtapaImportacao(e.target.value as CrmStage)}
+                className="text-xs border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium"
+              >
+                {ETAPAS.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    Etapa: {e.titulo}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {carregandoPacientes ? (
+                <p className="text-sm text-slate-500 text-center py-8">Buscando pacientes...</p>
+              ) : pacientesFiltradosModal.length === 0 ? (
+                <p className="text-sm text-slate-400 text-center py-8">
+                  Nenhum paciente encontrado com esse termo.
+                </p>
+              ) : (
+                pacientesFiltradosModal.map((pac) => {
+                  const key = String(pac.id);
+                  const marcado = Boolean(selecionadosIds[key]);
+                  const noCrm = jaEstaNoCrm(pac);
+
+                  return (
+                    <label
+                      key={key}
+                      className={`flex items-center justify-between gap-3 p-3 rounded-2xl border cursor-pointer transition ${
+                        marcado
+                          ? "bg-blue-50/70 border-[#1e3a8a]"
+                          : "bg-white border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={marcado}
+                          onChange={(e) =>
+                            setSelecionadosIds((prev) => ({
+                              ...prev,
+                              [key]: e.target.checked,
+                            }))
+                          }
+                          className="w-4 h-4 accent-[#1e3a8a] rounded"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm text-slate-900 truncate">
+                            {pac.nome || "Sem nome"}
+                          </div>
+                          <div className="text-xs text-slate-500 flex flex-wrap gap-x-3">
+                            <span>Tel: {pac.telefone || "Não informado"}</span>
+                            {pac.cpf && <span>CPF: {pac.cpf}</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      {noCrm && (
+                        <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0 flex items-center gap-1">
+                          <Check size={12} /> No CRM
+                        </span>
+                      )}
+                    </label>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="p-4 border-t border-slate-100 bg-white flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-600 font-medium">
+                {totalSelecionados} selecionado(s)
+              </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModalPacientesAberto(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={importandoSistema || totalSelecionados === 0}
+                  onClick={importarSelecionados}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#1e3a8a] text-white hover:opacity-95 disabled:opacity-40 flex items-center gap-1.5"
+                >
+                  <UserPlus size={14} />
+                  {importandoSistema ? "Importando..." : `Importar (${totalSelecionados})`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
