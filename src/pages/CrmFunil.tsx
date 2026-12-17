@@ -37,6 +37,8 @@ const ETAPAS: { id: CrmStage; titulo: string; descricao: string }[] = [
   { id: "LAUDO_ENTREGUE", titulo: "6. Entrega do laudo", descricao: "Laudo entregue e devolutiva" },
 ];
 
+const TENANT_ID_PADRAO = "570e7e68-3f5a-4144-bc6d-429819e57119";
+
 function calcularCronometro30Dias(
   dataInicioIso: string | null,
   prazoDias = 30,
@@ -95,10 +97,14 @@ function calcularCronometro30Dias(
 export default function CrmFunil() {
   const [contatos, setContatos] = useState<CrmContato[]>([]);
   const [loading, setLoading] = useState(true);
+  const [importandoSistema, setImportandoSistema] = useState(false);
+  const [etapaImportacao, setEtapaImportacao] = useState<CrmStage>("AGENDAMENTO");
   const [busca, setBusca] = useState("");
   const [etapaFiltro, setEtapaFiltro] = useState<string>("TODAS");
   const [agoraMs, setAgoraMs] = useState<number>(Date.now());
   const [salvandoId, setSalvandoId] = useState<string | null>(null);
+  const [arrastandoId, setArrastandoId] = useState<string | null>(null);
+  const [colunaSobre, setColunaSobre] = useState<CrmStage | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setAgoraMs(Date.now()), 60_000);
@@ -121,6 +127,78 @@ export default function CrmFunil() {
   useEffect(() => {
     carregarContatos();
   }, []);
+
+  async function importarPacientesDoSistema() {
+    setImportandoSistema(true);
+    try {
+      const { data: pacientesDb, error } = await supabase
+        .from("pacientes")
+        .select("*")
+        .order("id", { ascending: false })
+        .limit(100);
+
+      if (error || !Array.isArray(pacientesDb)) {
+        setImportandoSistema(false);
+        return;
+      }
+
+      const telefonesExistentes = new Set(
+        contatos.map((c) => String(c.phone || "").replace(/\D/g, "")).filter(Boolean)
+      );
+      const nomesExistentes = new Set(
+        contatos.map((c) => String(c.paciente_nome || "").trim().toLowerCase()).filter(Boolean)
+      );
+
+      const agoraIso = new Date().toISOString();
+      const novosRegistros: Partial<CrmContato>[] = [];
+
+      for (const pac of pacientesDb) {
+        const nomePac = String(pac.nome || "").trim();
+        const foneLimpo = String(pac.telefone || "").replace(/\D/g, "");
+        if (!nomePac && !foneLimpo) continue;
+
+        if (foneLimpo && telefonesExistentes.has(foneLimpo)) continue;
+        if (nomePac && nomesExistentes.has(nomePac.toLowerCase())) continue;
+
+        const ehLaudoOuConcluido =
+          etapaImportacao === "CONSULTAS_CONCLUIDAS" ||
+          etapaImportacao === "ELABORACAO_LAUDO_30D";
+
+        novosRegistros.push({
+          tenant_id: TENANT_ID_PADRAO,
+          phone: foneLimpo || `pac-${pac.id}`,
+          responsavel_nome: pac.responsavel || pac.nome_responsavel || nomePac || "Paciente do Sistema",
+          paciente_nome: nomePac || "Não informado",
+          servico_interesse: pac.servico || pac.convenio || "Avaliação / Atendimento Clínico",
+          perfil_clinico: "GERAL",
+          crm_stage: etapaImportacao,
+          sessoes_concluidas: ehLaudoOuConcluido ? 8 : 0,
+          sessoes_previstas: 8,
+          consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
+          prazo_laudo_dias: 30,
+          updated_at: agoraIso,
+        });
+
+        if (foneLimpo) telefonesExistentes.add(foneLimpo);
+        if (nomePac) nomesExistentes.add(nomePac.toLowerCase());
+      }
+
+      if (novosRegistros.length > 0) {
+        const { data: inseridos, error: errInsert } = await supabase
+          .from("sara_contacts")
+          .insert(novosRegistros)
+          .select("*");
+
+        if (!errInsert && Array.isArray(inseridos)) {
+          setContatos((prev) => [...(inseridos as CrmContato[]), ...prev]);
+        } else {
+          await carregarContatos();
+        }
+      }
+    } finally {
+      setImportandoSistema(false);
+    }
+  }
 
   async function atualizarEtapa(contato: CrmContato, novaEtapa: CrmStage) {
     setSalvandoId(contato.id);
@@ -153,6 +231,21 @@ export default function CrmFunil() {
       );
     }
     setSalvandoId(null);
+  }
+
+  function moverPorSeta(contato: CrmContato, direcao: -1 | 1) {
+    const atual = contato.crm_stage || "PRIMEIRO_CONTATO";
+    const idx = ETAPAS.findIndex((e) => e.id === atual);
+    const proximoIdx = idx + direcao;
+    if (proximoIdx < 0 || proximoIdx >= ETAPAS.length) return;
+    atualizarEtapa(contato, ETAPAS[proximoIdx].id);
+  }
+
+  function ciclarEtapa(contato: CrmContato) {
+    const atual = contato.crm_stage || "PRIMEIRO_CONTATO";
+    const idx = ETAPAS.findIndex((e) => e.id === atual);
+    const proximoIdx = (idx + 1) % ETAPAS.length;
+    atualizarEtapa(contato, ETAPAS[proximoIdx].id);
   }
 
   async function atualizarSessoes(contato: CrmContato, novasSessoes: number) {
@@ -207,16 +300,16 @@ export default function CrmFunil() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div>
             <h1 className="text-2xl font-bold text-[#0A3D62]">
               CRM Clínico — Instituto SerClin
             </h1>
             <p className="text-sm text-slate-600">
-              Acompanhamento do primeiro contato até a entrega do laudo, com cronômetro de 30 dias.
+              Arraste cards entre colunas, use as setas esquerda/direita ou clique em ciclar.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
               value={busca}
@@ -236,7 +329,31 @@ export default function CrmFunil() {
                 </option>
               ))}
             </select>
+
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <select
+                value={etapaImportacao}
+                onChange={(e) => setEtapaImportacao(e.target.value as CrmStage)}
+                className="text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white"
+              >
+                {ETAPAS.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    Entrar em: {e.titulo}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={importandoSistema}
+                onClick={importarPacientesDoSistema}
+                className="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#C9A227] text-slate-950 hover:opacity-95 disabled:opacity-60"
+              >
+                {importandoSistema ? "Importando..." : "+ Puxar do Sistema"}
+              </button>
+            </div>
+
             <button
+              type="button"
               onClick={carregarContatos}
               className="px-4 py-2 text-sm font-medium rounded-lg bg-[#0A3D62] text-white hover:opacity-95"
             >
@@ -251,15 +368,38 @@ export default function CrmFunil() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ETAPAS.map((etapa) => {
+            {ETAPAS.map((etapa, etapaIdx) => {
               const cardsEtapa = filtrados.filter(
                 (c) => (c.crm_stage || "PRIMEIRO_CONTATO") === etapa.id
               );
+              const estaSobreColuna = colunaSobre === etapa.id;
 
               return (
                 <div
                   key={etapa.id}
-                  className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 shadow-sm"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (colunaSobre !== etapa.id) setColunaSobre(etapa.id);
+                  }}
+                  onDragLeave={() => {
+                    if (colunaSobre === etapa.id) setColunaSobre(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setColunaSobre(null);
+                    const idSolto = e.dataTransfer.getData("text/plain") || arrastandoId;
+                    if (!idSolto) return;
+                    const cardEncontrado = contatos.find((item) => item.id === idSolto);
+                    if (cardEncontrado && (cardEncontrado.crm_stage || "PRIMEIRO_CONTATO") !== etapa.id) {
+                      atualizarEtapa(cardEncontrado, etapa.id);
+                    }
+                    setArrastandoId(null);
+                  }}
+                  className={`rounded-xl border p-4 flex flex-col gap-3 shadow-sm transition-colors ${
+                    estaSobreColuna
+                      ? "bg-blue-50/80 border-[#0A3D62] border-2"
+                      : "bg-white border-slate-200"
+                  }`}
                 >
                   <div className="border-b border-slate-100 pb-2">
                     <div className="flex items-center justify-between">
@@ -274,7 +414,7 @@ export default function CrmFunil() {
                   <div className="space-y-3">
                     {cardsEtapa.length === 0 ? (
                       <p className="text-xs text-slate-400 py-4 text-center">
-                        Nenhum registro nesta etapa.
+                        Arraste um card para cá ou mova com as setas.
                       </p>
                     ) : (
                       cardsEtapa.map((c) => {
@@ -290,7 +430,18 @@ export default function CrmFunil() {
                         return (
                           <div
                             key={c.id}
-                            className="border border-slate-200 rounded-lg p-3 space-y-2.5 bg-slate-50/60"
+                            draggable
+                            onDragStart={(e) => {
+                              setArrastandoId(c.id);
+                              e.dataTransfer.setData("text/plain", c.id);
+                            }}
+                            onDragEnd={() => {
+                              setArrastandoId(null);
+                              setColunaSobre(null);
+                            }}
+                            className={`border border-slate-200 rounded-lg p-3 space-y-2.5 bg-slate-50/70 cursor-grab active:cursor-grabbing ${
+                              arrastandoId === c.id ? "opacity-50" : ""
+                            }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
@@ -314,6 +465,40 @@ export default function CrmFunil() {
                             <div className="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
                               <span>Serviço: {c.servico_interesse || "Não informado"}</span>
                               {c.turno_preferencia && <span>Turno: {c.turno_preferencia}</span>}
+                            </div>
+
+                            {/* Setas esquerda/direita + Ciclar */}
+                            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={salvandoId === c.id || etapaIdx === 0}
+                                  onClick={() => moverPorSeta(c, -1)}
+                                  title="Voltar etapa (Esquerda)"
+                                  className="px-2.5 py-1 text-xs font-bold rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 disabled:opacity-35"
+                                >
+                                  ←
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={salvandoId === c.id || etapaIdx === ETAPAS.length - 1}
+                                  onClick={() => moverPorSeta(c, 1)}
+                                  title="Avançar etapa (Direita)"
+                                  className="px-2.5 py-1 text-xs font-bold rounded-md border border-[#0A3D62] bg-[#0A3D62] text-white hover:opacity-95 disabled:opacity-35"
+                                >
+                                  →
+                                </button>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={salvandoId === c.id}
+                                onClick={() => ciclarEtapa(c)}
+                                title="Ciclar para a próxima etapa em sequência"
+                                className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-[#C9A227] bg-[#C9A227]/20 text-[#0A3D62] hover:bg-[#C9A227]/35 disabled:opacity-40"
+                              >
+                                Ciclar etapa
+                              </button>
                             </div>
 
                             <div className="bg-white p-2 rounded border border-slate-200 space-y-1">
