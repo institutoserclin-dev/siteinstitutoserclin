@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Home, RefreshCw, Search, UserPlus, X, Check } from "lucide-react";
+import { Home, RefreshCw, Search, UserPlus, X, Check, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import logoSer2 from "@/assets/ser2.png";
 
@@ -39,6 +39,7 @@ interface PacienteCadastrado {
   nome_responsavel?: string | null;
   servico?: string | null;
   convenio?: string | null;
+  status?: string | null;
 }
 
 interface EtapaConfig {
@@ -190,7 +191,7 @@ function CardContatoCrm({
             Paciente: <strong>{contato.paciente_nome || "Não informado"}</strong>
           </div>
         </div>
-        {foneWa && (
+        {foneWa && !foneWa.startsWith("pac") && (
           <a
             href={`https://wa.me/${foneWa}`}
             target="_blank"
@@ -319,12 +320,25 @@ export default function CrmFunil() {
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [colunaSobre, setColunaSobre] = useState<CrmStage | null>(null);
 
-  // Modal de pesquisa e importação de pacientes cadastrados
+  // Modal de pesquisa e importação de pacientes ativos/cadastrados
   const [modalPacientesAberto, setModalPacientesAberto] = useState(false);
   const [pacientesCadastrados, setPacientesCadastrados] = useState<PacienteCadastrado[]>([]);
   const [carregandoPacientes, setCarregandoPacientes] = useState(false);
   const [buscaPacienteModal, setBuscaPacienteModal] = useState("");
   const [selecionadosIds, setSelecionadosIds] = useState<Record<string, boolean>>({});
+
+  // Modal de criação manual rápida de card na esteira
+  const [modalNovoAberto, setModalNovoAberto] = useState(false);
+  const [salvandoNovo, setSalvandoNovo] = useState(false);
+  const [novoCard, setNovoCard] = useState({
+    paciente_nome: "",
+    responsavel_nome: "",
+    phone: "",
+    servico_interesse: "Avaliação Neuropsicológica",
+    crm_stage: "AGENDAMENTO" as CrmStage,
+    sessoes_concluidas: 0,
+    sessoes_previstas: 8,
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setAgoraMs(Date.now()), 60_000);
@@ -358,7 +372,7 @@ export default function CrmFunil() {
         .from("pacientes")
         .select("*")
         .order("nome", { ascending: true })
-        .limit(200);
+        .limit(300);
 
       if (!error && Array.isArray(data)) {
         setPacientesCadastrados(data as PacienteCadastrado[]);
@@ -381,7 +395,11 @@ export default function CrmFunil() {
     });
   }
 
-  function montarRegistroCrm(pac: PacienteCadastrado, etapaDestino: CrmStage, agoraIso: string): Partial<CrmContato> {
+  function montarRegistroCrm(
+    pac: PacienteCadastrado,
+    etapaDestino: CrmStage,
+    agoraIso: string
+  ): Partial<CrmContato> {
     const nomePac = String(pac.nome || "").trim() || "Não informado";
     const foneLimpo = limparTelefone(pac.telefone);
     const ehLaudoOuConcluido =
@@ -389,13 +407,13 @@ export default function CrmFunil() {
 
     return {
       tenant_id: TENANT_ID_PADRAO,
-      phone: foneLimpo || `pac-${pac.id}`,
+      phone: foneLimpo || `pac-${pac.id}-${Date.now()}`,
       responsavel_nome: pac.responsavel || pac.nome_responsavel || nomePac,
       paciente_nome: nomePac,
       servico_interesse: pac.servico || pac.convenio || "Avaliação / Atendimento Clínico",
       perfil_clinico: "GERAL",
       crm_stage: etapaDestino,
-      sessoes_concluidas: ehLaudoOuConcluido ? 8 : 0,
+      sessoes_concluidas: ehLaudoOuConcluido ? 8 : 1,
       sessoes_previstas: 8,
       consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
       prazo_laudo_dias: 30,
@@ -435,7 +453,7 @@ export default function CrmFunil() {
         .from("pacientes")
         .select("*")
         .order("id", { ascending: false })
-        .limit(100);
+        .limit(200);
 
       if (error || !Array.isArray(pacientesDb)) return;
 
@@ -476,6 +494,59 @@ export default function CrmFunil() {
       }
     } finally {
       setImportandoSistema(false);
+    }
+  }
+
+  async function criarCardManual(e: React.FormEvent) {
+    e.preventDefault();
+    if (!novoCard.paciente_nome.trim()) return;
+
+    setSalvandoNovo(true);
+    try {
+      const agoraIso = new Date().toISOString();
+      const foneLimpo = limparTelefone(novoCard.phone) || `manual-${Date.now()}`;
+      const ehLaudoOuConcluido =
+        novoCard.crm_stage === "CONSULTAS_CONCLUIDAS" ||
+        novoCard.crm_stage === "ELABORACAO_LAUDO_30D";
+
+      const payload: Partial<CrmContato> = {
+        tenant_id: TENANT_ID_PADRAO,
+        phone: foneLimpo,
+        responsavel_nome: novoCard.responsavel_nome.trim() || novoCard.paciente_nome.trim(),
+        paciente_nome: novoCard.paciente_nome.trim(),
+        servico_interesse: novoCard.servico_interesse.trim() || "Atendimento Clínico",
+        perfil_clinico: "GERAL",
+        crm_stage: novoCard.crm_stage,
+        sessoes_concluidas: Number(novoCard.sessoes_concluidas) || 0,
+        sessoes_previstas: Number(novoCard.sessoes_previstas) || 8,
+        consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
+        prazo_laudo_dias: 30,
+        updated_at: agoraIso,
+      };
+
+      const { data: inseridos, error } = await supabase
+        .from("sara_contacts")
+        .insert([payload])
+        .select("*");
+
+      if (!error && Array.isArray(inseridos) && inseridos[0]) {
+        setContatos((prev) => [inseridos[0] as CrmContato, ...prev]);
+      } else {
+        await carregarContatos();
+      }
+
+      setModalNovoAberto(false);
+      setNovoCard({
+        paciente_nome: "",
+        responsavel_nome: "",
+        phone: "",
+        servico_interesse: "Avaliação Neuropsicológica",
+        crm_stage: "AGENDAMENTO",
+        sessoes_concluidas: 0,
+        sessoes_previstas: 8,
+      });
+    } finally {
+      setSalvandoNovo(false);
     }
   }
 
@@ -646,6 +717,14 @@ export default function CrmFunil() {
               <Search size={14} /> Pesquisar Pacientes
             </button>
 
+            <button
+              type="button"
+              onClick={() => setModalNovoAberto(true)}
+              className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1"
+            >
+              <Plus size={14} /> Novo Card
+            </button>
+
             <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
               <select
                 value={etapaImportacao}
@@ -777,7 +856,7 @@ export default function CrmFunil() {
                   Pesquisar Pacientes Cadastrados
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Selecione os pacientes para importar na etapa escolhida.
+                  Selecione os pacientes ativos ou em curso para colocar na esteira.
                 </p>
               </div>
               <button
@@ -895,6 +974,106 @@ export default function CrmFunil() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE NOVO CARD MANUAL */}
+      {modalNovoAberto && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => e.target === e.currentTarget && setModalNovoAberto(false)}
+        >
+          <div className="bg-white w-full max-w-md rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-serif font-bold text-lg text-[#1e3a8a]">Adicionar na Esteira</h3>
+              <button
+                type="button"
+                onClick={() => setModalNovoAberto(false)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={criarCardManual} className="p-5 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Nome do Paciente *</label>
+                <input
+                  type="text"
+                  required
+                  value={novoCard.paciente_nome}
+                  onChange={(e) => setNovoCard({ ...novoCard, paciente_nome: e.target.value })}
+                  placeholder="Ex: João Pedro"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Responsável (opcional)</label>
+                <input
+                  type="text"
+                  value={novoCard.responsavel_nome}
+                  onChange={(e) => setNovoCard({ ...novoCard, responsavel_nome: e.target.value })}
+                  placeholder="Ex: Maria Clara"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
+                  <input
+                    type="text"
+                    value={novoCard.phone}
+                    onChange={(e) => setNovoCard({ ...novoCard, phone: e.target.value })}
+                    placeholder="68999999999"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Etapa Inicial</label>
+                  <select
+                    value={novoCard.crm_stage}
+                    onChange={(e) => setNovoCard({ ...novoCard, crm_stage: e.target.value as CrmStage })}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                  >
+                    {ETAPAS.map((et) => (
+                      <option key={et.id} value={et.id}>
+                        {et.titulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Serviço / Atendimento</label>
+                <input
+                  type="text"
+                  value={novoCard.servico_interesse}
+                  onChange={(e) => setNovoCard({ ...novoCard, servico_interesse: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModalNovoAberto(false)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={salvandoNovo}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#1e3a8a] text-white hover:opacity-95"
+                >
+                  {salvandoNovo ? "Salvando..." : "Salvar na Esteira"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
