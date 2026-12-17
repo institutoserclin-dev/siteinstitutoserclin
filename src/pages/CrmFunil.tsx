@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Home, RefreshCw } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import logoSer2 from "@/assets/ser2.png";
 
 export type CrmStage =
   | "PRIMEIRO_CONTATO"
@@ -50,12 +52,8 @@ function limparTelefone(fone: string | null | undefined): string {
   return String(fone || "").replace(/\D/g, "");
 }
 
-function voltarParaDashboard() {
-  if (window.history.length > 1) {
-    window.history.back();
-  } else {
-    window.location.assign("/sistema");
-  }
+function irParaHome() {
+  window.location.assign("/sistema");
 }
 
 function calcularCronometro30Dias(
@@ -158,7 +156,7 @@ function CardContatoCrm({
     ? "bg-red-600"
     : timer.urgente
     ? "bg-amber-500"
-    : "bg-[#0A3D62]";
+    : "bg-[#1e3a8a]";
 
   return (
     <div
@@ -168,7 +166,7 @@ function CardContatoCrm({
         e.dataTransfer.setData("text/plain", contato.id);
       }}
       onDragEnd={onDragEnd}
-      className={`border border-slate-200 rounded-lg p-3 space-y-2.5 bg-slate-50/70 cursor-grab active:cursor-grabbing ${
+      className={`border border-slate-200 rounded-2xl p-3.5 space-y-2.5 bg-slate-50/70 cursor-grab active:cursor-grabbing transition ${
         arrastando ? "opacity-50" : ""
       }`}
     >
@@ -186,7 +184,7 @@ function CardContatoCrm({
             href={`https://wa.me/${foneWa}`}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-medium text-[#0A3D62] underline shrink-0"
+            className="text-xs font-semibold text-[#1e3a8a] underline shrink-0"
           >
             WhatsApp
           </a>
@@ -204,8 +202,8 @@ function CardContatoCrm({
             type="button"
             disabled={salvando || etapaIdx === 0}
             onClick={() => onMoverPorSeta(contato, -1)}
-            title="Voltar etapa (Esquerda)"
-            className="px-2.5 py-1 text-xs font-bold rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 disabled:opacity-35"
+            title="Etapa anterior"
+            className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 disabled:opacity-35"
           >
             ←
           </button>
@@ -213,8 +211,8 @@ function CardContatoCrm({
             type="button"
             disabled={salvando || etapaIdx === ETAPAS.length - 1}
             onClick={() => onMoverPorSeta(contato, 1)}
-            title="Avançar etapa (Direita)"
-            className="px-2.5 py-1 text-xs font-bold rounded-md border border-[#0A3D62] bg-[#0A3D62] text-white hover:opacity-95 disabled:opacity-35"
+            title="Próxima etapa"
+            className="px-2.5 py-1 text-xs font-bold rounded-lg border border-[#1e3a8a] bg-[#1e3a8a] text-white hover:opacity-95 disabled:opacity-35"
           >
             →
           </button>
@@ -224,14 +222,14 @@ function CardContatoCrm({
           type="button"
           disabled={salvando}
           onClick={() => onCiclarEtapa(contato)}
-          title="Ciclar para a próxima etapa em sequência"
-          className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-[#C9A227] bg-[#C9A227]/20 text-[#0A3D62] hover:bg-[#C9A227]/35 disabled:opacity-40"
+          title="Avançar em sequência"
+          className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-[#C9A227] bg-[#C9A227]/20 text-[#1e3a8a] hover:bg-[#C9A227]/35 disabled:opacity-40"
         >
-          Ciclar etapa
+          Ciclar
         </button>
       </div>
 
-      <div className="bg-white p-2 rounded border border-slate-200 space-y-1">
+      <div className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1">
         <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600">
             Consultas: <strong>{sessoesFeitas}/{sessoesTotal}</strong>
@@ -240,14 +238,14 @@ function CardContatoCrm({
             <button
               type="button"
               onClick={() => onAtualizarSessoes(contato, sessoesFeitas - 1)}
-              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700"
+              className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700"
             >
               -
             </button>
             <button
               type="button"
               onClick={() => onAtualizarSessoes(contato, sessoesFeitas + 1)}
-              className="px-2 py-0.5 rounded bg-[#0A3D62] text-white hover:opacity-95"
+              className="px-2 py-0.5 rounded-md bg-[#1e3a8a] text-white hover:opacity-95"
             >
               +1 sessão
             </button>
@@ -258,7 +256,7 @@ function CardContatoCrm({
       {(etapaId === "CONSULTAS_CONCLUIDAS" ||
         etapaId === "ELABORACAO_LAUDO_30D" ||
         timer.ativo) && (
-        <div className={`p-2.5 rounded border text-xs space-y-1.5 ${corCronometro}`}>
+        <div className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${corCronometro}`}>
           <div className="flex items-center justify-between font-semibold">
             <span>Cronômetro do laudo (30d)</span>
             <span>{timer.statusLabel}</span>
@@ -281,12 +279,11 @@ function CardContatoCrm({
       )}
 
       <div className="pt-1">
-        <label className="block text-[11px] text-slate-500 mb-1">Mover para etapa</label>
         <select
           disabled={salvando}
           value={contato.crm_stage || "PRIMEIRO_CONTATO"}
           onChange={(e) => onAtualizarEtapa(contato, e.target.value as CrmStage)}
-          className="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white"
+          className="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-800"
         >
           {ETAPAS.map((opt) => (
             <option key={opt.id} value={opt.id}>
@@ -492,22 +489,31 @@ export default function CrmFunil() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-start sm:items-center gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+          <div className="flex items-center gap-3.5">
             <button
               type="button"
-              onClick={voltarParaDashboard}
-              className="px-3 py-2 text-sm font-semibold rounded-lg border border-slate-300 bg-slate-50 text-[#0A3D62] hover:bg-slate-100 shrink-0"
+              onClick={irParaHome}
+              aria-label="Início"
+              title="Início"
+              className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-[#1e3a8a] hover:bg-blue-50 flex items-center justify-center shrink-0 transition"
             >
-              ← Voltar ao Dashboard
+              <Home size={18} />
             </button>
+
+            <img
+              src={logoSer2}
+              alt="SerClin"
+              className="w-11 h-11 object-contain shrink-0"
+            />
+
             <div>
-              <h1 className="text-2xl font-bold text-[#0A3D62]">
-                CRM Clínico — Instituto SerClin
-              </h1>
-              <p className="text-sm text-slate-600">
-                Arraste cards entre colunas, use as setas esquerda/direita ou clique em ciclar.
-              </p>
+              <span className="block font-serif font-black text-xl tracking-wide text-[#1e3a8a] leading-none">
+                SERCLIN
+              </span>
+              <span className="block text-[10px] font-bold tracking-[0.18em] text-slate-500 uppercase mt-1">
+                NEUROPSICOLOGIA INTEGRADA • CRM CLÍNICO
+              </span>
             </div>
           </div>
 
@@ -517,13 +523,13 @@ export default function CrmFunil() {
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar responsável, paciente ou telefone..."
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0A3D62]"
+              className="px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
             />
 
             <select
               value={etapaFiltro}
               onChange={(e) => setEtapaFiltro(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0A3D62]"
+              className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]"
             >
               <option value="TODAS">Todas as etapas</option>
               {ETAPAS.map((e) => (
@@ -533,11 +539,11 @@ export default function CrmFunil() {
               ))}
             </select>
 
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
               <select
                 value={etapaImportacao}
                 onChange={(e) => setEtapaImportacao(e.target.value as CrmStage)}
-                className="text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white"
+                className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white"
               >
                 {ETAPAS.map((e) => (
                   <option key={e.id} value={e.id}>
@@ -549,7 +555,7 @@ export default function CrmFunil() {
                 type="button"
                 disabled={importandoSistema}
                 onClick={importarPacientesDoSistema}
-                className="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#C9A227] text-slate-950 hover:opacity-95 disabled:opacity-60"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#C9A227] text-slate-950 hover:opacity-95 disabled:opacity-60"
               >
                 {importandoSistema ? "Importando..." : "+ Puxar do Sistema"}
               </button>
@@ -558,15 +564,17 @@ export default function CrmFunil() {
             <button
               type="button"
               onClick={carregarContatos}
-              className="px-4 py-2 text-sm font-medium rounded-lg bg-[#0A3D62] text-white hover:opacity-95"
+              aria-label="Atualizar"
+              title="Atualizar"
+              className="px-3.5 py-2 text-sm font-medium rounded-xl bg-[#1e3a8a] text-white hover:opacity-95 flex items-center gap-1.5"
             >
-              Atualizar
+              <RefreshCw size={15} /> Atualizar
             </button>
           </div>
         </div>
 
         {loading ? (
-          <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-600">
+          <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center text-slate-600">
             Carregando fichas do CRM...
           </div>
         ) : (
@@ -598,16 +606,16 @@ export default function CrmFunil() {
                     }
                     setArrastandoId(null);
                   }}
-                  className={`rounded-xl border p-4 flex flex-col gap-3 shadow-sm transition-colors ${
+                  className={`rounded-3xl border p-4 flex flex-col gap-3 shadow-sm transition-colors ${
                     estaSobreColuna
-                      ? "bg-blue-50/80 border-[#0A3D62] border-2"
-                      : "bg-white border-slate-200"
+                      ? "bg-blue-50/80 border-[#1e3a8a] border-2"
+                      : "bg-white border-slate-200/80"
                   }`}
                 >
-                  <div className="border-b border-slate-100 pb-2">
+                  <div className="border-b border-slate-100 pb-2.5">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-semibold text-[#0A3D62]">{etapa.titulo}</h2>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#C9A227]/20 text-[#0A3D62]">
+                      <h2 className="font-serif font-bold text-base text-[#1e3a8a]">{etapa.titulo}</h2>
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#C9A227]/20 text-[#1e3a8a]">
                         {cardsEtapa.length}
                       </span>
                     </div>
