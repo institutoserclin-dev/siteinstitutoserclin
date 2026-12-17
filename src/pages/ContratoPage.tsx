@@ -59,10 +59,7 @@ export const obterCrpProfissional = (nome: string, crpBanco?: string): string =>
 type ModalidadeContrato =
   | 'AVALIACAO_NEUROPSICOLOGICA'
   | 'PSICOTERAPIA'
-  | 'PSICOTERAPIA_ESCOLAR'
   | 'PSICOPEDAGOGIA';
-
-type DuracaoEscolar = '40' | '50' | '60';
 
 export function ContratoPage() {
   const navigate = useNavigate();
@@ -76,7 +73,7 @@ export function ContratoPage() {
   const [profissionalCrp, setProfissionalCrp] = useState('CRP - 24/02216');
 
   const [modalidade, setModalidade] = useState<ModalidadeContrato>('AVALIACAO_NEUROPSICOLOGICA');
-  const [duracaoEscolar, setDuracaoEscolar] = useState<DuracaoEscolar>('50');
+  const [tempoPsicoterapiaMin, setTempoPsicoterapiaMin] = useState<string>('50');
 
   const [cpfPaciente, setCpfPaciente] = useState('');
   const [telefonePaciente, setTelefonePaciente] = useState('');
@@ -165,12 +162,15 @@ export function ContratoPage() {
     return valorFloat.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  const minutosPsicoLimpos = (() => {
+    const num = parseInt(String(tempoPsicoterapiaMin || '').replace(/\D/g, ''), 10);
+    return Number.isNaN(num) || num <= 0 ? 50 : num;
+  })();
+
   const labelModalidade = (() => {
     switch (modalidade) {
       case 'PSICOTERAPIA':
-        return 'Psicoterapia (40 min)';
-      case 'PSICOTERAPIA_ESCOLAR':
-        return `Psicoterapia Escolar (${duracaoEscolar} min)`;
+        return `Psicoterapia (${minutosPsicoLimpos} min)`;
       case 'PSICOPEDAGOGIA':
         return 'Psicopedagogia (60 min)';
       case 'AVALIACAO_NEUROPSICOLOGICA':
@@ -182,9 +182,7 @@ export function ContratoPage() {
   const textoDuracaoEntrega = (() => {
     switch (modalidade) {
       case 'PSICOTERAPIA':
-        return 'Sessões de psicoterapia com duração de 40 (quarenta) minutos cada, conforme agenda e plano terapêutico acordado entre as partes.';
-      case 'PSICOTERAPIA_ESCOLAR':
-        return `Atendimento de psicoterapia escolar com duração de ${duracaoEscolar} (quarenta/cinquenta/sessenta) minutos por sessão (opção disponível entre 40, 50 e 60 minutos conforme necessidade escolar e acordo prévio).`;
+        return `Sessões de psicoterapia com duração de ${minutosPsicoLimpos} minutos cada, conforme agenda e plano terapêutico acordado entre as partes.`;
       case 'PSICOPEDAGOGIA':
         return 'Sessões de acompanhamento e intervenção psicopedagógica com duração de 60 (sessenta) minutos cada, conforme plano de atendimento.';
       case 'AVALIACAO_NEUROPSICOLOGICA':
@@ -589,10 +587,7 @@ export function ContratoPage() {
                     Avaliação Neuropsicológica
                   </SelectItem>
                   <SelectItem value="PSICOTERAPIA" className="font-bold text-xs uppercase">
-                    Psicoterapia (40 min)
-                  </SelectItem>
-                  <SelectItem value="PSICOTERAPIA_ESCOLAR" className="font-bold text-xs uppercase">
-                    Psicoterapia Escolar (40 / 50 / 60 min)
+                    Psicoterapia (padrão 50 min)
                   </SelectItem>
                   <SelectItem value="PSICOPEDAGOGIA" className="font-bold text-xs uppercase">
                     Psicopedagogia (60 min)
@@ -601,22 +596,39 @@ export function ContratoPage() {
               </Select>
             </div>
 
-            {modalidade === 'PSICOTERAPIA_ESCOLAR' && (
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-gray-500 uppercase">Duração na Escola</label>
-                <Select
-                  value={duracaoEscolar}
-                  onValueChange={(val) => setDuracaoEscolar(val as DuracaoEscolar)}
-                >
-                  <SelectTrigger className="bg-blue-50/70 border-none h-11 font-bold text-sm text-[#1e3a8a]">
-                    <SelectValue placeholder="Escolha 40, 50 ou 60 min" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="40" className="font-bold text-xs">40 minutos</SelectItem>
-                    <SelectItem value="50" className="font-bold text-xs">50 minutos</SelectItem>
-                    <SelectItem value="60" className="font-bold text-xs">60 minutos</SelectItem>
-                  </SelectContent>
-                </Select>
+            {modalidade === 'PSICOTERAPIA' && (
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-gray-500 uppercase">
+                  Tempo da Sessão de Psicoterapia (min)
+                </label>
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={['40', '50', '60'].includes(tempoPsicoterapiaMin) ? tempoPsicoterapiaMin : 'custom'}
+                    onValueChange={(val) => {
+                      if (val !== 'custom') setTempoPsicoterapiaMin(val);
+                    }}
+                  >
+                    <SelectTrigger className="bg-blue-50/70 border-none h-11 font-bold text-sm text-[#1e3a8a] w-36 shrink-0">
+                      <SelectValue placeholder="50 min" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="40" className="font-bold text-xs">40 min</SelectItem>
+                      <SelectItem value="50" className="font-bold text-xs">50 min (Padrão)</SelectItem>
+                      <SelectItem value="60" className="font-bold text-xs">60 min</SelectItem>
+                      <SelectItem value="custom" className="font-bold text-xs">Personalizado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="number"
+                    min={15}
+                    max={180}
+                    step={5}
+                    value={tempoPsicoterapiaMin}
+                    onChange={(e) => setTempoPsicoterapiaMin(e.target.value)}
+                    placeholder="50"
+                    className="bg-gray-50 border-none h-11 font-bold text-sm"
+                  />
+                </div>
               </div>
             )}
 
@@ -689,7 +701,7 @@ export function ContratoPage() {
                   <CheckCircle2 size={15} /> Contrato Registrado no Sistema
                 </div>
                 <div className="font-medium">
-                  {contratoCriado.paciente_assinado ? 'O paciente já concluiu a assinatura eletrônica deste documento.' : 'Link emitido. Aguardando autenticação por código OTP do paciente.'}
+                  {contratoCriado.paciente_assinado ? 'O paciente já assinou este contrato.' : 'Link emitido. Aguardando autenticação por código OTP do paciente.'}
                 </div>
               </div>
             )}
