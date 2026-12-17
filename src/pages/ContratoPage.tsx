@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -14,7 +14,6 @@ import {
   Clock,
   Phone,
   RefreshCw,
-  FileCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -57,6 +56,14 @@ export const obterCrpProfissional = (nome: string, crpBanco?: string): string =>
   return crpBanco || 'CRP 24/_____';
 };
 
+type ModalidadeContrato =
+  | 'AVALIACAO_NEUROPSICOLOGICA'
+  | 'PSICOTERAPIA'
+  | 'PSICOTERAPIA_ESCOLAR'
+  | 'PSICOPEDAGOGIA';
+
+type DuracaoEscolar = '40' | '50' | '60';
+
 export function ContratoPage() {
   const navigate = useNavigate();
 
@@ -68,9 +75,12 @@ export function ContratoPage() {
   const [profissionalNome, setProfissionalNome] = useState('');
   const [profissionalCrp, setProfissionalCrp] = useState('CRP - 24/02216');
 
+  const [modalidade, setModalidade] = useState<ModalidadeContrato>('AVALIACAO_NEUROPSICOLOGICA');
+  const [duracaoEscolar, setDuracaoEscolar] = useState<DuracaoEscolar>('50');
+
   const [cpfPaciente, setCpfPaciente] = useState('');
   const [telefonePaciente, setTelefonePaciente] = useState('');
-  const [valorContrato, setValorContrato] = useState('1.300,00');
+  const [valorContrato, setValorContrato] = useState('1.200,00');
 
   const [contratoCriado, setContratoCriado] = useState<any>(null);
   const [enviando, setEnviando] = useState(false);
@@ -125,7 +135,8 @@ export function ContratoPage() {
     if (!val) return '';
     const nums = val.replace(/\D/g, '');
     return nums
-      .replace(/(\d{2})(\d)/, '($1) $2')       .replace(/(\d{5})(\d{4})$/, '$1-$2')
+      .replace(/(\d{2})(\d)/, '($1) $2')
+      .replace(/(\d{5})(\d{4})$/, '$1-$2')
       .slice(0, 15);
   };
 
@@ -154,6 +165,34 @@ export function ContratoPage() {
     return valorFloat.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  const labelModalidade = (() => {
+    switch (modalidade) {
+      case 'PSICOTERAPIA':
+        return 'Psicoterapia (40 min)';
+      case 'PSICOTERAPIA_ESCOLAR':
+        return `Psicoterapia Escolar (${duracaoEscolar} min)`;
+      case 'PSICOPEDAGOGIA':
+        return 'Psicopedagogia (60 min)';
+      case 'AVALIACAO_NEUROPSICOLOGICA':
+      default:
+        return 'Avaliação Neuropsicológica';
+    }
+  })();
+
+  const textoDuracaoEntrega = (() => {
+    switch (modalidade) {
+      case 'PSICOTERAPIA':
+        return 'Sessões de psicoterapia com duração de 40 (quarenta) minutos cada, conforme agenda e plano terapêutico acordado entre as partes.';
+      case 'PSICOTERAPIA_ESCOLAR':
+        return `Atendimento de psicoterapia escolar com duração de ${duracaoEscolar} (quarenta/cinquenta/sessenta) minutos por sessão (opção disponível entre 40, 50 e 60 minutos conforme necessidade escolar e acordo prévio).`;
+      case 'PSICOPEDAGOGIA':
+        return 'Sessões de acompanhamento e intervenção psicopedagógica com duração de 60 (sessenta) minutos cada, conforme plano de atendimento.';
+      case 'AVALIACAO_NEUROPSICOLOGICA':
+      default:
+        return 'Aproximadamente 6 a 8 sessões de ~40 min (1ª anamnese, sessões seguintes testes e última devolutiva). Laudo entregue no prazo de 20 a 30 dias úteis após o término dos testes.';
+    }
+  })();
+
   const enviarParaAssinaturaWhatsapp = async () => {
     if (!buscaPaciente) return toast.error('Informe o nome do paciente.');
     if (!profissionalNome) return toast.error('Selecione o profissional responsável.');
@@ -166,10 +205,10 @@ export function ContratoPage() {
     setEnviando(true);
 
     try {
-      const valorNumerico = parseFloat(valorContrato.replace(/\./g, '').replace(',', '.')) || 1300.0;
+      const valorNumerico = parseFloat(valorContrato.replace(/\./g, '').replace(',', '.')) || 0;
       const cpfLimpo = cpfPaciente ? cpfPaciente.replace(/\D/g, '') : null;
 
-      const payloadContrato = {
+      const payloadContrato: any = {
         paciente_nome: buscaPaciente.trim().toUpperCase(),
         paciente_cpf: cpfLimpo && cpfLimpo.length === 11 ? cpfLimpo : (cpfPaciente || null),
         paciente_telefone: foneLimpo,
@@ -200,7 +239,7 @@ export function ContratoPage() {
       await navigator.clipboard.writeText(linkAssinatura);
 
       const nomeFormatado = buscaPaciente.trim().toUpperCase();
-      const mensagem = `Olá, *${nomeFormatado}*! Segue o link para conferência e assinatura eletrônica do seu Contrato Terapêutico no Instituto SerClin:\n${linkAssinatura}\n\nAo acessar, você receberá um código de confirmação.`;
+      const mensagem = `Olá, *${nomeFormatado}*! Segue o link para conferência e assinatura eletrônica do seu Contrato Terapêutico (${labelModalidade} — R$ ${valorContrato}) no Instituto SerClin:\n${linkAssinatura}\n\nAo acessar, você receberá um código de confirmação.`;
 
       window.open(`https://wa.me/55${foneLimpo}?text=${encodeURIComponent(mensagem)}`, '_blank');
 
@@ -226,7 +265,6 @@ export function ContratoPage() {
     }
   };
 
-  // 🌟 GERAÇÃO DE PDF COM FONTE AMPLIADA E ALTA LEGIBILIDADE (SENIOR / IDOSOS)
   const gerarContratoPDF = () => {
     if (!buscaPaciente) return toast.error('Informe o nome do paciente.');
     if (!profissionalNome) return toast.error('Selecione o profissional responsável.');
@@ -238,7 +276,6 @@ export function ContratoPage() {
       const larguraTexto = larguraUtil - 4;
       let y = 11;
 
-      // 1. Cabeçalho Institucional
       try {
         doc.addImage(logoSer2, 'PNG', margemEsquerda, y, 28, 18);
       } catch (e) {
@@ -261,44 +298,50 @@ export function ContratoPage() {
       doc.setLineWidth(0.5);
       doc.line(margemEsquerda, y, margemEsquerda + larguraUtil, y);
 
-      // 2. Título do Termo
       y += 6;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11.5);
       doc.setTextColor(30, 58, 138);
       doc.text('CONTRATO TERAPÊUTICO / TERMO DE CIÊNCIA', 105, y, { align: 'center' });
 
-      // 3. Bloco do Paciente (Ampliado e mais nítido)
       y += 5;
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(margemEsquerda, y, larguraUtil, 14, 2, 2, 'FD');
+      doc.roundedRect(margemEsquerda, y, larguraUtil, 18, 2, 2, 'FD');
 
-      doc.setFontSize(9.5);
+      doc.setFontSize(9);
       doc.setTextColor(30, 41, 59);
       doc.setFont('helvetica', 'bold');
-      doc.text('PACIENTE:', margemEsquerda + 4, y + 5.5);
+      doc.text('PACIENTE:', margemEsquerda + 4, y + 5.2);
       doc.setFont('helvetica', 'normal');
-      doc.text(buscaPaciente.toUpperCase(), margemEsquerda + 27, y + 5.5);
+      doc.text(buscaPaciente.toUpperCase(), margemEsquerda + 25, y + 5.2);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('CPF:', margemEsquerda + 4, y + 10.5);
+      doc.text('CPF:', margemEsquerda + 110, y + 5.2);
       doc.setFont('helvetica', 'normal');
-      doc.text(cpfPaciente || 'Não informado', margemEsquerda + 16, y + 10.5);
+      doc.text(cpfPaciente || 'Não informado', margemEsquerda + 121, y + 5.2);
 
-      // 4. Declaração Inicial
-      y += 19;
+      doc.setFont('helvetica', 'bold');
+      doc.text('MODALIDADE:', margemEsquerda + 4, y + 10.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(labelModalidade, margemEsquerda + 30, y + 10.5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('VALOR:', margemEsquerda + 4, y + 15.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`R$ ${valorContrato}`, margemEsquerda + 19, y + 15.5);
+
+      y += 23;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.8);
       doc.setTextColor(31, 41, 55);
       doc.text(
-        'Declaro estar ciente e de acordo com as condições recíprocas para realização da Avaliação Neuropsicológica no Instituto SerClin:',
+        `Declaro estar ciente e de acordo com as condições recíprocas para realização de ${labelModalidade} no Instituto SerClin:`,
         margemEsquerda,
         y,
         { maxWidth: larguraUtil, align: 'justify' }
       );
 
-      // 5. Cláusulas Padronizadas e Legíveis
       y += 6.5;
       const clausulas = [
         {
@@ -306,8 +349,8 @@ export function ContratoPage() {
           texto: `R$ ${valorContrato} à vista ou via Pix. No cartão de crédito, acrescido da taxa da máquina em até 12x.`,
         },
         {
-          titulo: '• Duração e Entrega:',
-          texto: 'Aproximadamente 6 a 8 sessões de ~40 min (1ª anamnese, sessões seguintes testes e última devolutiva). Laudo entregue no prazo de 20 a 30 dias úteis após o término dos testes.',
+          titulo: '• Duração das Sessões e Entrega:',
+          texto: textoDuracaoEntrega,
         },
         {
           titulo: '• Pontualidade e Compensação de Atrasos (Bilateral):',
@@ -328,14 +371,12 @@ export function ContratoPage() {
       ];
 
       clausulas.forEach((c) => {
-        // Título em 9.5pt negrito
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(9.5);
         doc.setTextColor(30, 58, 138);
         doc.text(c.titulo, margemEsquerda, y);
         y += 4.2;
 
-        // Texto em 8.8pt escuro e nítido
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.8);
         doc.setTextColor(31, 41, 55);
@@ -344,7 +385,6 @@ export function ContratoPage() {
         y += linhas.length * 3.6 + 2.2;
       });
 
-      // 6. Data Atualizada
       y += 1.5;
       const hoje = format(new Date(), "'Rio Branco - AC,' dd 'de' MMMM 'de' yyyy", { locale: ptBR });
       doc.setFont('helvetica', 'bold');
@@ -352,7 +392,6 @@ export function ContratoPage() {
       doc.setTextColor(30, 41, 59);
       doc.text(hoje, 105, y, { align: 'center' });
 
-      // 7. Área de Assinatura com textos ampliados
       y += 5;
       const largBox = 82;
       const posX1 = margemEsquerda + 2;
@@ -449,7 +488,6 @@ export function ContratoPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
-      {/* HEADER */}
       <header className="bg-white border-b px-4 md:px-8 shadow-sm sticky top-0 z-40">
         <div className="flex justify-between items-center h-[80px] max-w-[1400px] mx-auto">
           <div className="flex items-center gap-3">
@@ -477,9 +515,7 @@ export function ContratoPage() {
         </div>
       </header>
 
-      {/* ÁREA PRINCIPAL */}
       <main className="flex-1 p-4 md:p-8 max-w-[1400px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
-        {/* COLUNA ESQUERDA: FORMULÁRIO E AÇÕES */}
         <div className="lg:col-span-5 space-y-5">
           <Card className="rounded-[2rem] border-none shadow-sm bg-white p-6 space-y-4">
             <h2 className="text-sm font-black text-[#1e3a8a] uppercase tracking-wider flex items-center gap-2">
@@ -538,6 +574,51 @@ export function ContratoPage() {
                 />
               </div>
             </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-gray-500 uppercase">Modalidade do Atendimento</label>
+              <Select
+                value={modalidade}
+                onValueChange={(val) => setModalidade(val as ModalidadeContrato)}
+              >
+                <SelectTrigger className="bg-gray-50 border-none h-11 font-bold text-sm">
+                  <SelectValue placeholder="Selecione a modalidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="AVALIACAO_NEUROPSICOLOGICA" className="font-bold text-xs uppercase">
+                    Avaliação Neuropsicológica
+                  </SelectItem>
+                  <SelectItem value="PSICOTERAPIA" className="font-bold text-xs uppercase">
+                    Psicoterapia (40 min)
+                  </SelectItem>
+                  <SelectItem value="PSICOTERAPIA_ESCOLAR" className="font-bold text-xs uppercase">
+                    Psicoterapia Escolar (40 / 50 / 60 min)
+                  </SelectItem>
+                  <SelectItem value="PSICOPEDAGOGIA" className="font-bold text-xs uppercase">
+                    Psicopedagogia (60 min)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {modalidade === 'PSICOTERAPIA_ESCOLAR' && (
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-gray-500 uppercase">Duração na Escola</label>
+                <Select
+                  value={duracaoEscolar}
+                  onValueChange={(val) => setDuracaoEscolar(val as DuracaoEscolar)}
+                >
+                  <SelectTrigger className="bg-blue-50/70 border-none h-11 font-bold text-sm text-[#1e3a8a]">
+                    <SelectValue placeholder="Escolha 40, 50 ou 60 min" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="40" className="font-bold text-xs">40 minutos</SelectItem>
+                    <SelectItem value="50" className="font-bold text-xs">50 minutos</SelectItem>
+                    <SelectItem value="60" className="font-bold text-xs">60 minutos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-gray-500 uppercase">Profissional Responsável</label>
@@ -624,7 +705,6 @@ export function ContratoPage() {
           </Card>
         </div>
 
-        {/* COLUNA DIREITA: PRÉ-VISUALIZAÇÃO PADRONIZADA DO CONTRATO */}
         <div className="lg:col-span-7 space-y-5">
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white p-6 md:p-8 space-y-4">
             <div className="text-center space-y-1 border-b pb-3">
@@ -637,12 +717,15 @@ export function ContratoPage() {
             <div className="bg-blue-50/60 p-4 rounded-2xl space-y-1 text-xs">
               <p className="text-gray-700"><strong>Paciente:</strong> {buscaPaciente ? buscaPaciente.toUpperCase() : '_____________________'}</p>
               <p className="text-gray-700"><strong>CPF:</strong> {cpfPaciente || '___.___.___-__'}</p>
+              <p className="text-gray-700"><strong>Modalidade:</strong> {labelModalidade}</p>
               <p className="text-gray-700"><strong>Profissional:</strong> {profissionalNome || '_____________________'} ({profissionalCrp})</p>
-              <p className="text-gray-700"><strong>Valor Global:</strong> R$ {valorContrato}</p>
+              <p className="text-gray-700"><strong>Valor:</strong> R$ {valorContrato}</p>
             </div>
 
             <div className="space-y-3 text-xs leading-relaxed text-gray-600 max-h-[46vh] overflow-y-auto pr-2 custom-scrollbar">
-              <p className="font-bold text-gray-800">Declaro estar ciente e de acordo com as condições recíprocas para realização da Avaliação Neuropsicológica no Instituto SerClin:</p>
+              <p className="font-bold text-gray-800">
+                Declaro estar ciente e de acordo com as condições recíprocas para realização de {labelModalidade} no Instituto SerClin:
+              </p>
 
               <div>
                 <p className="font-bold text-[#1e3a8a]">Valor e Pagamento:</p>
@@ -650,8 +733,8 @@ export function ContratoPage() {
               </div>
 
               <div>
-                <p className="font-bold text-[#1e3a8a]">Duração e Entrega:</p>
-                <p className="text-slate-600">Aproximadamente 6 a 8 sessões de ~40 min (1ª anamnese, sessões seguintes testes e última devolutiva). Laudo entregue no prazo de 20 a 30 dias úteis após o término dos testes.</p>
+                <p className="font-bold text-[#1e3a8a]">Duração das Sessões e Entrega:</p>
+                <p className="text-slate-600">{textoDuracaoEntrega}</p>
               </div>
 
               <div>
