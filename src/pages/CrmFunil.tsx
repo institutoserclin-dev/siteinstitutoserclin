@@ -40,6 +40,9 @@ export interface CrmContato {
   laudo_entregue_em: string | null;
   observacoes_crm: string | null;
   last_message?: string | null;
+  fechado?: boolean | null;
+  opt_out_followup?: boolean | null;
+  last_followup_at?: string | null;
   updated_at: string | null;
 }
 
@@ -172,6 +175,7 @@ interface CardContatoCrmProps {
   onAbrirEdicao: (contato: CrmContato) => void;
   onAbrirConversa: (contato: CrmContato) => void;
   onExcluirContato: (contato: CrmContato) => void;
+  onAlternarRetomada: (contato: CrmContato) => void;
 }
 
 function CardContatoCrm({
@@ -190,12 +194,14 @@ function CardContatoCrm({
   onAbrirEdicao,
   onAbrirConversa,
   onExcluirContato,
+  onAlternarRetomada,
 }: CardContatoCrmProps) {
   const prazo = contato.prazo_laudo_dias || 30;
   const timer = calcularCronometro30Dias(contato.consultas_finalizadas_em, prazo, agoraMs);
   const sessoesFeitas = contato.sessoes_concluidas || 0;
   const sessoesTotal = contato.sessoes_previstas || 8;
   const foneWa = limparTelefone(contato.phone);
+  const retomadaPausada = Boolean(contato.fechado || contato.opt_out_followup);
 
   const corCronometro = timer.atrasado
     ? "bg-red-50 border-red-200 text-red-900"
@@ -329,6 +335,31 @@ function CardContatoCrm({
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span
+          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+            retomadaPausada
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-amber-100 text-amber-800"
+          }`}
+        >
+          {retomadaPausada ? "Retomada pausada" : "Retomada ativa"}
+        </span>
+
+        <button
+          type="button"
+          disabled={salvando}
+          onClick={() => onAlternarRetomada(contato)}
+          className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition disabled:opacity-40 ${
+            retomadaPausada
+              ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              : "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
+          }`}
+        >
+          {retomadaPausada ? "Reativar retomada" : "Fechar / Pausar retomada"}
+        </button>
       </div>
 
       {(etapaId === "CONSULTAS_CONCLUIDAS" ||
@@ -477,6 +508,24 @@ export default function CrmFunil() {
   useEffect(() => {
     carregarContatos();
   }, []);
+
+  async function alternarRetomada(contato: CrmContato) {
+    const estaPausado = Boolean(contato.fechado || contato.opt_out_followup);
+    const novoValor = !estaPausado;
+
+    await persistirPatchContato(
+      contato.id,
+      {
+        fechado: novoValor,
+        opt_out_followup: novoValor,
+        updated_at: new Date().toISOString(),
+      },
+      novoValor ? "PAUSAR_RETOMADA" : "REATIVAR_RETOMADA",
+      novoValor
+        ? "Marcado como fechado; Sara não enviará mais follow-up."
+        : "Retomada reativada para este contato."
+    );
+  }
 
   async function excluirContato(contato: CrmContato) {
     const nomeAlvo = contato.paciente_nome || contato.responsavel_nome || contato.phone || contato.id;
@@ -660,6 +709,11 @@ export default function CrmFunil() {
     const foneLimpo = limparTelefone(pac.telefone);
     const ehLaudoOuConcluido =
       etapaDestino === "CONSULTAS_CONCLUIDAS" || etapaDestino === "ELABORACAO_LAUDO_30D";
+    const ehEtapaFinal =
+      etapaDestino === "AGENDAMENTO" ||
+      etapaDestino === "CONSULTAS_CONCLUIDAS" ||
+      etapaDestino === "ELABORACAO_LAUDO_30D" ||
+      etapaDestino === "LAUDO_ENTREGUE";
 
     return {
       tenant_id: TENANT_ID_PADRAO,
@@ -669,6 +723,8 @@ export default function CrmFunil() {
       servico_interesse: pac.servico || pac.convenio || "Avaliação / Atendimento Clínico",
       perfil_clinico: "GERAL",
       crm_stage: etapaDestino,
+      fechado: ehEtapaFinal,
+      opt_out_followup: ehEtapaFinal,
       sessoes_concluidas: ehLaudoOuConcluido ? 8 : 1,
       sessoes_previstas: 8,
       consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
@@ -726,6 +782,11 @@ export default function CrmFunil() {
       const ehLaudoOuConcluido =
         novoCard.crm_stage === "CONSULTAS_CONCLUIDAS" ||
         novoCard.crm_stage === "ELABORACAO_LAUDO_30D";
+      const ehEtapaFinal =
+        novoCard.crm_stage === "AGENDAMENTO" ||
+        novoCard.crm_stage === "CONSULTAS_CONCLUIDAS" ||
+        novoCard.crm_stage === "ELABORACAO_LAUDO_30D" ||
+        novoCard.crm_stage === "LAUDO_ENTREGUE";
 
       const payload: Partial<CrmContato> = {
         tenant_id: TENANT_ID_PADRAO,
@@ -735,6 +796,8 @@ export default function CrmFunil() {
         servico_interesse: novoCard.servico_interesse.trim() || "Atendimento Clínico",
         perfil_clinico: "GERAL",
         crm_stage: novoCard.crm_stage,
+        fechado: ehEtapaFinal,
+        opt_out_followup: ehEtapaFinal,
         sessoes_concluidas: Number(novoCard.sessoes_concluidas) || 0,
         sessoes_previstas: Number(novoCard.sessoes_previstas) || 8,
         consultas_finalizadas_em: ehLaudoOuConcluido ? agoraIso : null,
@@ -815,6 +878,18 @@ export default function CrmFunil() {
       updated_at: agoraIso,
     };
 
+    const etapasFinais: CrmStage[] = [
+      "AGENDAMENTO",
+      "CONSULTAS_CONCLUIDAS",
+      "ELABORACAO_LAUDO_30D",
+      "LAUDO_ENTREGUE",
+    ];
+
+    if (etapasFinais.includes(novaEtapa)) {
+      patch.fechado = true;
+      patch.opt_out_followup = true;
+    }
+
     if (
       (novaEtapa === "CONSULTAS_CONCLUIDAS" || novaEtapa === "ELABORACAO_LAUDO_30D") &&
       !contato.consultas_finalizadas_em
@@ -830,7 +905,9 @@ export default function CrmFunil() {
       contato.id,
       patch,
       "MOVER_ETAPA",
-      `Etapa: ${contato.crm_stage || "PRIMEIRO_CONTATO"} → ${novaEtapa}.`
+      `Etapa: ${contato.crm_stage || "PRIMEIRO_CONTATO"} → ${novaEtapa}.${
+        etapasFinais.includes(novaEtapa) ? " Retomada pausada automaticamente." : ""
+      }`
     );
   }
 
@@ -868,6 +945,8 @@ export default function CrmFunil() {
 
     if (valorLimpo >= previstas && !contato.consultas_finalizadas_em) {
       patch.consultas_finalizadas_em = agoraIso;
+      patch.fechado = true;
+      patch.opt_out_followup = true;
       if (!contato.crm_stage || etapasIniciais.has(contato.crm_stage)) {
         patch.crm_stage = "CONSULTAS_CONCLUIDAS";
       }
@@ -1078,6 +1157,7 @@ export default function CrmFunil() {
                           onAbrirEdicao={abrirEdicaoCard}
                           onAbrirConversa={abrirConversaCard}
                           onExcluirContato={excluirContato}
+                          onAlternarRetomada={alternarRetomada}
                         />
                       ))
                     )}
