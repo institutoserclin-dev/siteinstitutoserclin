@@ -5,6 +5,7 @@ import { Toaster } from 'sonner';
 import { supabase } from './lib/supabase';
 import FormularioAlerta from './pages/corporativo/FormularioAlerta';
 
+
 // --- IMPORTAÇÃO DAS PÁGINAS ---
 import Home from './pages/Home';
 import { Login } from './pages/Login';
