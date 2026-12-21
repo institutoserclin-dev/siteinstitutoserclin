@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from '@/lib/supabase';
 import { usePerfil } from "@/hooks/usePerfil";
 
+
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
 import QRCode from 'qrcode'; 
