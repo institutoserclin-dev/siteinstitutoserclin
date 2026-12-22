@@ -351,8 +351,9 @@ export function Dashboard() {
   const handleSalvarAgendamento = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const nomeFinalPaciente = (form.paciente_nome || buscaPaciente || "").trim().toUpperCase();
     if (!form.profissional || !form.inicio) return toast.error("Preencha o profissional e o horário.");
-    if (!buscaPaciente && !form.paciente_id) return toast.error("Informe o nome do paciente.");
+    if (!nomeFinalPaciente && !form.paciente_id) return toast.error("Informe o nome do paciente.");
 
     setLoading(true);
     try {
@@ -399,7 +400,7 @@ export function Dashboard() {
         const { data: novoPac, error: pacErr } = await supabase
           .from("pacientes")
           .insert([{
-            nome: buscaPaciente.toUpperCase(),
+            nome: nomeFinalPaciente,
             telefone: form.telefone,
             convenio: "Particular"
           }])
@@ -430,7 +431,7 @@ export function Dashboard() {
       const payload = {
         sala_id: salaNumero,
         profissional_nome: form.profissional,
-        paciente_nome: buscaPaciente.toUpperCase(),
+        paciente_nome: nomeFinalPaciente,
         paciente_id: idDoPaciente || null,
         paciente_telefone: form.telefone || "",
         data_inicio: dataInicioFormatada,
@@ -457,7 +458,7 @@ export function Dashboard() {
 
         const textoPresencaGenerico = `[Registro Automático de Comparecimento]\n\n` +
           `• Status: Presença confirmada no consultório em ${dataFormatada} às ${horaFormatada}.\n` +
-          `• Paciente: ${buscaPaciente.toUpperCase()}\n` +
+          `• Paciente: ${nomeFinalPaciente}\n` +
           `• Profissional Responsável: ${form.profissional || 'Profissional SerClin'}\n` +
           `• Sala de Atendimento: Sala 0${form.sala || '1'}\n\n` +
           `--------------------------------------------------\n` +
@@ -1017,7 +1018,7 @@ export function Dashboard() {
               <div className="space-y-1">
                 <label className="text-[12px] font-black text-gray-400 uppercase text-left">Paciente</label>
                 <div className="relative">
-                  <Input placeholder="Buscar..." className="bg-gray-50 border-none h-11 text-sm font-bold uppercase text-gray-700" value={buscaPaciente} onChange={(e) => setBuscaPaciente(e.target.value)} required />
+                  <Input placeholder="Buscar..." className="bg-gray-50 border-none h-11 text-sm font-bold uppercase text-gray-700" value={buscaPaciente} onChange={(e) => { setBuscaPaciente(e.target.value); setForm({ ...form, paciente_nome: e.target.value }); }} required />
                   {pacientesSugeridos.length > 0 && (
                     <div className="absolute z-[110] w-full bg-white border shadow-xl rounded-xl mt-1 overflow-hidden">
                       {pacientesSugeridos.map((p: any, index: number) => (
