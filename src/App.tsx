@@ -5,13 +5,12 @@ import { Toaster } from 'sonner';
 import { supabase } from './lib/supabase';
 import FormularioAlerta from './pages/corporativo/FormularioAlerta';
 
-
 // --- IMPORTAÇÃO DAS PÁGINAS ---
 import Home from './pages/Home';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Pacientes } from './pages/Pacientes';
-import CrmFunil from './pages/CrmFunil';
+import { CrmFunil } from './pages/CrmFunil';
 import { CalculadoraTaxas } from "@/components/Taxas";
 import { Relatorios } from './pages/Relatorios';
 import { Checkin } from './pages/Checkin';
