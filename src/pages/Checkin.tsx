@@ -414,17 +414,6 @@ export function Checkin() {
 
       setEbooks((prev) => [itemLocal, ...prev]);
 
-      if (novoEbook.email_entrega.trim() && itemLocal.checkout_url) {
-        await supabase.functions.invoke("entregar-ebook-email", {
-          body: {
-            ebook_id: itemLocal.id,
-            titulo: itemLocal.titulo,
-            email_comprador: novoEbook.email_entrega.trim(),
-            checkout_url: itemLocal.checkout_url,
-          },
-        }).catch(() => null);
-      }
-
       toast.success("E-book adicionado ao catálogo!");
       setNovoEbook({
         titulo: "",
@@ -439,28 +428,15 @@ export function Checkin() {
     }
   };
 
-  const comprarEbookComEntregaEmail = async (item: EbookItem) => {
+  const comprarEbookComEntregaEmail = (item: EbookItem) => {
     const emailDestino = (novoEbook.email_entrega || paciente?.email || "").trim();
-
-    if (emailDestino) {
-      await supabase.functions.invoke("entregar-ebook-email", {
-        body: {
-          ebook_id: item.id,
-          titulo: item.titulo,
-          preco: item.preco,
-          email_comprador: emailDestino,
-          checkout_url: item.checkout_url,
-          paciente_id: paciente?.id,
-        },
-      }).catch(() => null);
-    }
 
     if (item.checkout_url && item.checkout_url.startsWith("http")) {
       window.open(item.checkout_url, "_blank", "noopener,noreferrer");
       toast.success(
         emailDestino
-          ? `Checkout aberto. Entrega automática configurada para ${emailDestino}.`
-          : "Checkout aberto. Informe o e-mail na compra para entrega automática."
+          ? `Checkout aberto! Após a confirmação do pagamento, o e-book será enviado para ${emailDestino}.`
+          : "Checkout aberto! Após a confirmação do pagamento, o e-book será enviado para o e-mail informado na compra."
       );
       return;
     }
@@ -855,7 +831,7 @@ export function Checkin() {
               </div>
             )}
 
-            {/* ABA SERVIÇOS: SOMENTE E-BOOKS + CADASTRO DE NOVO E-BOOK */}
+            {/* ABA E-BOOKS: SOMENTE E-BOOKS + CADASTRO DE NOVO E-BOOK */}
             {abaAtiva === 'servicos' && (
               <div className="space-y-6 animate-in fade-in duration-200 pb-4">
                 <div className="flex items-center justify-between gap-2">
@@ -863,7 +839,7 @@ export function Checkin() {
                     <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest flex items-center gap-2">
                       <BookOpen size={18} className="text-amber-500" /> E-books SerClin
                     </h3>
-                    <p className="text-[11px] text-slate-500">Entrega automática via e-mail cadastrado na compra.</p>
+                    <p className="text-[11px] text-slate-500">Entrega automática via e-mail após confirmação do pagamento.</p>
                   </div>
                   <Button
                     type="button"
@@ -942,7 +918,7 @@ export function Checkin() {
                         <p className="text-xs text-slate-600 leading-relaxed">{item.descricao}</p>
                         <Button
                           type="button"
-                          onClick={() => void comprarEbookComEntregaEmail(item)}
+                          onClick={() => comprarEbookComEntregaEmail(item)}
                           className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-widest h-11 rounded-xl flex items-center justify-center gap-1.5"
                         >
                           <Play size={12} fill="currentColor" /> Comprar e Receber por E-mail
