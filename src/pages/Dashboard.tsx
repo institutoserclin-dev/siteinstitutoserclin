@@ -7,9 +7,9 @@ import { ptBR } from 'date-fns/locale';
 import {
   LogOut, Layout, Calendar as CalendarIcon, Plus, X, Trash2,
   FileText, Users, GraduationCap,
-  CheckCircle, RefreshCw, Wallet, Receipt, Calculator, Scale, Search,
+  CheckCircle, RefreshCw, Receipt, Calculator, Scale, Search,
   MessageCircle, Building, HandCoins, School, Send, User, Filter,
-  FileCheck, Kanban
+  FileCheck, Kanban, MoreHorizontal
 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -121,6 +121,7 @@ export function Dashboard() {
   const [isAgendamentoOpen, setIsAgendamentoOpen] = useState(false);
   const [isConfirmacaoAmanhaOpen, setIsConfirmacaoAmanhaOpen] = useState(false);
   const [isMenuMobileOpen, setIsMenuMobileOpen] = useState(false);
+  const [isMaisMenuOpen, setIsMaisMenuOpen] = useState(false);
 
   const [eventoSelecionadoId, setEventoSelecionadoId] = useState<number | string | null>(null);
   const [filtroProfissional, setFiltroProfissional] = useState<string>("geral");
@@ -505,6 +506,10 @@ export function Dashboard() {
   const minTime = new Date(2024, 0, 1, 7, 0, 0);
   const maxTime = new Date(2024, 0, 1, 20, 0, 0);
 
+  const temItensSecundarios = Boolean(
+    meuPerfil?.permissao_financeiro || (isAdmin || isGestorSeguro)
+  );
+
   return (
     <div className="h-[100dvh] w-full bg-gray-50 flex flex-col font-sans overflow-hidden text-left">
       <style>{`
@@ -549,7 +554,7 @@ export function Dashboard() {
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-5 flex-1 justify-center px-4 overflow-x-auto no-scrollbar">
+          <div className="hidden md:flex items-center gap-5 flex-1 justify-center px-4 overflow-visible">
             <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/pacientes')}>
               <Button variant="ghost" size="icon" className="text-blue-700 hover:bg-blue-50 h-10 w-10">
                 <Users size={24} />
@@ -572,71 +577,11 @@ export function Dashboard() {
             </div>
 
             {meuPerfil?.permissao_financeiro && (
-              <>
-                <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/planos')}>
-                  <Button variant="ghost" size="icon" className="text-emerald-600 hover:bg-emerald-50 h-10 w-10">
-                    <Wallet size={24} />
-                  </Button>
-                  <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-emerald-600">Planos</span>
-                </div>
-
-                <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/despesas')}>
-                  <Button variant="ghost" size="icon" className="text-red-500 hover:bg-red-50 h-10 w-10">
-                    <Receipt size={24} />
-                  </Button>
-                  <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-red-500">Despesas</span>
-                </div>
-
-                <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/repasses')}>
-                  <Button variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 h-10 w-10">
-                    <HandCoins size={24} />
-                  </Button>
-                  <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-blue-600">Repasses</span>
-                </div>
-
-                <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/taxas')}>
-                  <Button variant="ghost" size="icon" className="text-amber-500 hover:bg-amber-50 h-10 w-10">
-                    <Calculator size={24} className="text-amber-500" />
-                  </Button>
-                  <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-amber-500">Taxas</span>
-                </div>
-
-                <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/fechamento')}>
-                  <Button variant="ghost" size="icon" className="text-indigo-600 hover:bg-indigo-50 h-10 w-10">
-                    <Scale size={24} />
-                  </Button>
-                  <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-indigo-600">Caixa</span>
-                </div>
-              </>
-            )}
-
-            <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/relatorios')}>
-              <Button variant="ghost" size="icon" className="text-amber-600 hover:bg-amber-50 h-10 w-10">
-                <Search size={24} />
-              </Button>
-              <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-amber-600">Relatórios</span>
-            </div>
-
-            {(isAdmin || isGestorSeguro) && (
-              <div className="flex flex-col items-center gap-1 cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => navigate('/escola')} className="text-purple-600 hover:bg-purple-50 h-10 w-10">
-                    <School size={24} />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => navigate('/corporativo')} className="text-[#1e3a8a] hover:bg-blue-50 h-10 w-10">
-                    <Building size={24} />
-                  </Button>
-                </div>
-                <span className="text-[9px] font-black uppercase text-gray-400">B2B</span>
-              </div>
-            )}
-
-            {(isAdmin || isGestorSeguro) && (
-              <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/permissoes')}>
-                <Button variant="ghost" size="icon" className="text-purple-600 hover:bg-purple-50 h-10 w-10">
-                  <User size={24} />
+              <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/repasses')}>
+                <Button variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 h-10 w-10">
+                  <HandCoins size={24} />
                 </Button>
-                <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-purple-600">Equipe</span>
+                <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-blue-600">Repasses</span>
               </div>
             )}
 
@@ -646,6 +591,88 @@ export function Dashboard() {
               </Button>
               <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-emerald-600">Encaminhamentos</span>
             </div>
+
+            {temItensSecundarios && (
+              <div className="relative flex flex-col items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsMaisMenuOpen((prev) => !prev)}
+                  className="text-slate-600 hover:bg-slate-100 h-10 w-10"
+                  aria-expanded={isMaisMenuOpen}
+                  aria-label="Mais opções"
+                >
+                  <MoreHorizontal size={24} />
+                </Button>
+                <span className="text-[9px] font-black uppercase text-gray-400">Mais</span>
+
+                {isMaisMenuOpen && (
+                  <div
+                    className="absolute top-14 right-0 z-[120] w-52 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-1"
+                    onMouseLeave={() => setIsMaisMenuOpen(false)}
+                  >
+                    {meuPerfil?.permissao_financeiro && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/taxas'); }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Calculator size={16} className="text-amber-500" /> Taxas
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/despesas'); }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Receipt size={16} className="text-red-500" /> Despesas
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/fechamento'); }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Scale size={16} className="text-indigo-600" /> Caixa
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/relatorios'); }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      <Search size={16} className="text-amber-600" /> Relatórios
+                    </button>
+                    {(isAdmin || isGestorSeguro) && (
+                      <>
+                        <div className="my-1 border-t border-slate-100" />
+                        <button
+                          type="button"
+                          onClick={() => { setIsMaisMenuOpen(false); navigate('/escola'); }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-purple-700 hover:bg-purple-50"
+                        >
+                          <School size={16} /> Escola (B2B)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setIsMaisMenuOpen(false); navigate('/corporativo'); }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[#1e3a8a] hover:bg-blue-50"
+                        >
+                          <Building size={16} /> Corporativo (B2B)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/permissoes'); }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        >
+                          <User size={16} className="text-purple-600" /> Equipe
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
@@ -734,24 +761,13 @@ export function Dashboard() {
                 </Button>
 
                 {meuPerfil?.permissao_financeiro && (
-                  <>
-                    <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/planos'); setIsMenuMobileOpen(false); }}>
-                      <Wallet size={20} className="text-emerald-600" /> Planos
-                    </Button>
-                    <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/despesas'); setIsMenuMobileOpen(false); }}>
-                      <Receipt size={20} className="text-red-600" /> Despesas
-                    </Button>
-                    <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/repasses'); setIsMenuMobileOpen(false); }}>
-                      <Calculator size={20} className="text-blue-600" /> Repasses
-                    </Button>
-                    <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/fechamento'); setIsMenuMobileOpen(false); }}>
-                      <Scale size={20} className="text-indigo-600" /> Caixa
-                    </Button>
-                  </>
+                  <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/repasses'); setIsMenuMobileOpen(false); }}>
+                    <HandCoins size={20} className="text-blue-600" /> Repasses
+                  </Button>
                 )}
 
-                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/relatorios'); setIsMenuMobileOpen(false); }}>
-                  <Search size={20} className="text-amber-600" /> Relatórios
+                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/encaminhamentos'); setIsMenuMobileOpen(false); }}>
+                  <GraduationCap size={20} className="text-emerald-600" /> Encaminhamentos
                 </Button>
 
                 {meuPerfil?.permissao_confirmacao_amanha && (
@@ -770,10 +786,43 @@ export function Dashboard() {
                   </Button>
                 )}
 
-                {(isAdmin || isGestorSeguro) && (
-                  <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/usuarios'); setIsMenuMobileOpen(false); }}>
-                    <User size={20} className="text-purple-600" /> Gerenciar Acesso
-                  </Button>
+                {temItensSecundarios && (
+                  <details className="pt-2">
+                    <summary className="cursor-pointer list-none px-4 py-2.5 text-[11px] font-bold uppercase text-slate-500">
+                      Mais opções
+                    </summary>
+                    <div className="space-y-1 pl-2">
+                      {meuPerfil?.permissao_financeiro && (
+                        <>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/taxas'); setIsMenuMobileOpen(false); }}>
+                            <Calculator size={18} className="text-amber-500" /> Taxas
+                          </Button>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/despesas'); setIsMenuMobileOpen(false); }}>
+                            <Receipt size={18} className="text-red-600" /> Despesas
+                          </Button>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/fechamento'); setIsMenuMobileOpen(false); }}>
+                            <Scale size={18} className="text-indigo-600" /> Caixa
+                          </Button>
+                        </>
+                      )}
+                      <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/relatorios'); setIsMenuMobileOpen(false); }}>
+                        <Search size={18} className="text-amber-600" /> Relatórios
+                      </Button>
+                      {(isAdmin || isGestorSeguro) && (
+                        <>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/escola'); setIsMenuMobileOpen(false); }}>
+                            <School size={18} className="text-purple-600" /> Escola (B2B)
+                          </Button>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/corporativo'); setIsMenuMobileOpen(false); }}>
+                            <Building size={18} className="text-[#1e3a8a]" /> Corporativo (B2B)
+                          </Button>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/usuarios'); setIsMenuMobileOpen(false); }}>
+                            <User size={18} className="text-purple-600" /> Gerenciar Acesso
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </details>
                 )}
 
                 <div className="mt-auto border-t pt-4">
