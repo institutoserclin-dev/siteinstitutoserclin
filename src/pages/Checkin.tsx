@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import {
   CheckCircle, Search, Clock, ArrowRight, User,
   CalendarDays, FileText, ShoppingBag, History, Camera, LogOut,
-  Check, Brain, BookOpen, Play,
-  ExternalLink, X, Sparkles, Download, Megaphone
+  BookOpen, Play, ExternalLink, X, Sparkles, Download, Megaphone,
+  ShieldCheck, Mail, MessageSquare, Plus, Send
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,45 +13,54 @@ import { format, startOfDay, endOfDay, isAfter, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import logoSer2 from "@/assets/ser2.png";
 
+const PRAZO_LAUDO_DIAS = 30;
 
-const planosSerClin = [
-  { nome: "Protocolo Essencial", preco: "99,90", desc: "A porta de entrada para o seu autocuidado.", destaque: null, link: "https://invoice.infinitepay.io/plans/instituto-serclin/wCZ4iNP4x", itens: ["Atendimento Quinzenal", "Sessões de até 40 minutos", "Acolhimento pontual", "Orientação básica"] },
-  { nome: "Protocolo Acolher", preco: "149,90", desc: "Manutenção emocional com suporte regular.", destaque: null, link: "https://invoice.infinitepay.io/plans/instituto-serclin/7VchlOCeiX", itens: ["Atendimento Quinzenal", "Sessões de 50 minutos", "Suporte via WhatsApp", "Horários diferenciados"] },
-  { nome: "Protocolo Cuidado Premium", preco: "189,90", desc: "Para quem busca ferramentas práticas de evolução.", destaque: "MAIS PROCURADO", link: "https://invoice.infinitepay.io/plans/instituto-serclin/7Vcj15B2cN", itens: ["Atendimento Quinzenal (50 min)", "Exercícios de fixação entre sessões", "Curadoria de materiais (livros/vídeos)", "Devolutiva verbal trimestral"] },
-  { nome: "Protocolo Mente Brilhante", preco: "249,90", desc: "Foco total em desempenho cognitivo e estudos.", destaque: null, link: "https://invoice.infinitepay.io/plans/instituto-serclin/7VclVHytVV", itens: ["Ideal para estudantes/concurseiros", "Treino de memória e foco", "Organização de rotina de estudos", "Material PDF exclusivo"] },
-  { nome: "Protocolo Jornada Contínua", preco: "319,90", desc: "Acelere resultados com acompanhamento semanal.", destaque: null, link: "https://invoice.infinitepay.io/plans/instituto-serclin/JOrjMk9CT", itens: ["Atendimento Semanal (4 sessões/mês)", "Relatório de Evolução Semestral", "Monitoramento contínuo de metas", "1 Sessão Bônus a cada 6 meses"] },
-  { nome: "Protocolo Família Prestige", preco: "1.200,00", desc: "Cuidado integral para o seu maior patrimônio.", destaque: "EXCLUSIVO FAMÍLIA", link: "https://invoice.infinitepay.io/plans/instituto-serclin/1FbTSP1Qcr", itens: ["Cobertura para até 4 pessoas", "Terapias Semanais para todos", "Reunião mensal de alinhamento familiar", "Cuidado completo", "Sessões mensais não cumulativas"] },
-];
+interface EbookItem {
+  id: string;
+  titulo: string;
+  descricao: string;
+  preco: string;
+  checkout_url: string;
+  entrega_automatica_email?: boolean;
+  cor?: string;
+}
 
-const ebooksSerClin = [
-  { id: 1, titulo: "Entendendo o TDAH", subtitulo: "Guia prático para pais", cor: "from-[#1e3a8a] to-blue-900" },
-  { id: 2, titulo: "Rotinas Saudáveis", subtitulo: "Autismo no dia a dia", cor: "from-amber-500 to-orange-600" },
-  { id: 3, titulo: "Regulação Emocional", subtitulo: "Exercícios em casa", cor: "from-emerald-500 to-teal-700" },
-  { id: 4, titulo: "A Magia do Brincar", subtitulo: "Ludoterapia essencial", cor: "from-purple-600 to-indigo-800" },
-];
-
-const pdfsGratuitosIniciais = [
+const ebooksIniciais: EbookItem[] = [
   {
-    id: "pdf-rotina-1",
-    titulo: "Guia de Rotina e Atenção no Dia a Dia",
-    resumo: "Leitura rápida em PDF para organizar horários, transições e foco sem sobrecarga.",
-    url: "",
-  },
-  {
-    id: "pdf-sinais-2",
-    titulo: "Sinais de Alerta e Organização Familiar",
-    resumo: "Material gratuito para acompanhar comportamentos, sono e rotina em casa.",
-    url: "",
-  },
-];
-
-const itensPagosIniciais = [
-  {
-    id: "pago-3790-1",
-    titulo: "Caderno Prático de Memória e Foco",
-    preco: "R$ 37,90",
-    resumo: "Exercícios guiados para fortalecer memória de trabalho, retenção e organização mental.",
+    id: "ebook-1",
+    titulo: "Entendendo o TDAH",
+    descricao: "Guia prático para pais e responsáveis com estratégias de atenção e rotina.",
+    preco: "37,90",
     checkout_url: "",
+    entrega_automatica_email: true,
+    cor: "from-[#1e3a8a] to-blue-900",
+  },
+  {
+    id: "ebook-2",
+    titulo: "Rotinas Saudáveis",
+    descricao: "Organização diária, transições e previsibilidade no autismo.",
+    preco: "37,90",
+    checkout_url: "",
+    entrega_automatica_email: true,
+    cor: "from-amber-500 to-orange-600",
+  },
+  {
+    id: "ebook-3",
+    titulo: "Regulação Emocional",
+    descricao: "Exercícios guiados para aplicar em casa e reduzir crises.",
+    preco: "37,90",
+    checkout_url: "",
+    entrega_automatica_email: true,
+    cor: "from-emerald-500 to-teal-700",
+  },
+  {
+    id: "ebook-4",
+    titulo: "A Magia do Brincar",
+    descricao: "Ludoterapia essencial para vínculo, linguagem e autonomia.",
+    preco: "37,90",
+    checkout_url: "",
+    entrega_automatica_email: true,
+    cor: "from-purple-600 to-indigo-800",
   },
 ];
 
@@ -60,21 +69,37 @@ const materiasIniciais = [
     id: "mat-memoria-1",
     tag: "MEMÓRIA & COGNIÇÃO",
     titulo: "Como a memória funciona e o que fortalece a retenção",
-    resumo: "Espaço reservado para nossas matérias e orientações sobre memória, rotina e suplementação (incluindo creatina, com avaliação clínica individualizada).",
+    resumo: "Orientações sobre memória, rotina e hábitos cognitivos com acompanhamento clínico.",
   },
 ];
 
 export function Checkin() {
   const [identificacao, setIdentificacao] = useState("");
+  const [etapaAuth, setEtapaAuth] = useState<'cpf' | 'codigo'>('cpf');
+  const [canalToken, setCanalToken] = useState<'email' | 'sms'>('email');
+  const [codigoToken, setCodigoToken] = useState("");
+  const [destinoMascarado, setDestinoMascarado] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [telaAtiva, setTelaAtiva] = useState<0 | 1>(0);
   const [abaAtiva, setAbaAtiva] = useState<'inicio' | 'laudos' | 'historico' | 'servicos' | 'perfil'>('inicio');
   const [paciente, setPaciente] = useState<any>(null);
   const [agendamentos, setAgendamentos] = useState<any[]>([]);
   const [arquivos, setArquivos] = useState<any[]>([]);
+  const [ebooks, setEbooks] = useState<EbookItem[]>(ebooksIniciais);
   const [postagensBanco, setPostagensBanco] = useState<any[]>([]);
   const [consultaHoje, setConsultaHoje] = useState<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [mostrarFormEbook, setMostrarFormEbook] = useState(false);
+  const [salvandoEbook, setSalvandoEbook] = useState(false);
+  const [novoEbook, setNovoEbook] = useState({
+    titulo: "",
+    descricao: "",
+    preco: "",
+    checkout_url: "",
+    email_entrega: "",
+  });
 
   const [showPopup, setShowPopup] = useState(false);
   const [lancamentoPopup, setLancamentoPopup] = useState<any>(null);
@@ -89,6 +114,23 @@ export function Checkin() {
 
       if (!error && Array.isArray(data)) {
         setPostagensBanco(data);
+
+        const ebooksBanco: EbookItem[] = data
+          .filter((item) => String(item.categoria || "").toLowerCase().includes("ebook"))
+          .map((item) => ({
+            id: String(item.id),
+            titulo: item.titulo || "E-book SerClin",
+            descricao: item.descricao || "",
+            preco: String(item.preco_label || item.preco || "0,00").replace(/^R\$\s*/i, ""),
+            checkout_url: item.checkout_url || "",
+            entrega_automatica_email: true,
+            cor: "from-[#1e3a8a] to-slate-900",
+          }));
+
+        if (ebooksBanco.length > 0) {
+          setEbooks([...ebooksBanco, ...ebooksIniciais]);
+        }
+
         const destaqueNovo = data.find((item) => item.is_new);
         if (destaqueNovo) {
           const jaViuPopup = localStorage.getItem(`visto_popup_${destaqueNovo.id}`);
@@ -103,6 +145,12 @@ export function Checkin() {
     }
   };
 
+  const calcularPrazoExpiracao = (dataBase?: string | null) => {
+    const baseMs = dataBase ? new Date(dataBase).getTime() : Date.now();
+    const validoBase = Number.isNaN(baseMs) ? Date.now() : baseMs;
+    return new Date(validoBase + PRAZO_LAUDO_DIAS * 24 * 60 * 60 * 1000).toISOString();
+  };
+
   const carregarArquivos = async (pacienteId: any, dadosPaciente?: any) => {
     const listaFinal: any[] = [];
 
@@ -113,7 +161,12 @@ export function Checkin() {
       .order('created_at', { ascending: false });
 
     if (Array.isArray(data)) {
-      listaFinal.push(...data);
+      listaFinal.push(
+        ...data.map((item) => ({
+          ...item,
+          expira_em: item.expira_em || calcularPrazoExpiracao(item.created_at),
+        }))
+      );
     }
 
     const pacRef = dadosPaciente || paciente;
@@ -124,13 +177,15 @@ export function Checkin() {
       if (!jaExiste) {
         const nomeExtraido =
           String(pacRef.laudo_url).split('/').pop()?.split('?')[0] || 'Laudo_Clinico.pdf';
+        const dataRef = pacRef.laudo_anexado_em || new Date().toISOString();
         listaFinal.unshift({
           id: `pac-laudo-${pacienteId}`,
           paciente_id: pacienteId,
           nome_arquivo: nomeExtraido,
           tipo_documento: 'Laudo',
           url_arquivo: pacRef.laudo_url,
-          created_at: pacRef.laudo_anexado_em || new Date().toISOString(),
+          created_at: dataRef,
+          expira_em: pacRef.laudo_expira_em || calcularPrazoExpiracao(dataRef),
         });
       }
     }
@@ -147,55 +202,74 @@ export function Checkin() {
   useEffect(() => {
     if (paciente?.id) {
       carregarPostagens();
+      setNovoEbook((prev) => ({
+        ...prev,
+        email_entrega: prev.email_entrega || paciente?.email || "",
+      }));
     }
   }, [paciente?.id]);
 
-  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let v = e.target.value.replace(/\D/g, "");
-    if (v.length > 11) v = v.slice(0, 11);
-
-    if (v.length <= 9) {
-      v = v.replace(/^(\d{4,5})(\d{4})$/, "$1-$2");
-    } else if (v.length === 10) {
-      v = v.replace(/^(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
-    } else if (v.length === 11) {
-      if (v[0] !== '0' && v[2] === '9') {
-        v = v.replace(/^(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-      } else {
-        v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-      }
-    }
+  const handleCpfInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value
+      .replace(/\D/g, "")
+      .slice(0, 11)
+      .replace(/^(\d{3})(\d)/, "$1.$2")
+      .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+      .replace(/\.(\d{3})(\d)/, ".$1-$2");
     setIdentificacao(v);
   };
 
-  const entrarNoPortal = async (e: React.FormEvent) => {
+  const solicitarTokenAcesso = async (e: React.FormEvent) => {
     e.preventDefault();
-    const limpo = identificacao.replace(/\D/g, "");
-
-    if (limpo.length < 8) return toast.error("Digite o número completo (mínimo de 8 dígitos).");
+    const cpfLimpo = identificacao.replace(/\D/g, "");
+    if (cpfLimpo.length !== 11) {
+      return toast.error("Digite o CPF completo (11 dígitos) para receber o token.");
+    }
 
     setLoading(true);
     try {
-      const { data: todosPacientes, error: errPac } = await supabase.from('pacientes').select('*');
-      if (errPac || !todosPacientes) throw errPac;
-
-      const pEncontrado = todosPacientes.find(p => {
-        const cpf = (p.cpf || "").replace(/\D/g, "");
-        const resp = (p.responsavel_cpf || "").replace(/\D/g, "");
-        const tel = (p.telefone || "").replace(/\D/g, "");
-        if (cpf === limpo || resp === limpo) return true;
-        if (tel && (tel === limpo || tel.endsWith(limpo))) return true;
-        return false;
+      const { data, error } = await supabase.functions.invoke('solicitar-token-checkin', {
+        body: { cpf: cpfLimpo, canal: canalToken },
       });
+      if (error) throw error;
 
-      if (!pEncontrado) {
-        toast.error("Cadastro não encontrado. Verifique o número ou fale com a recepção.");
-        setLoading(false);
-        return;
-      }
+      setDestinoMascarado(data?.destino_mascarado || "contato cadastrado");
+      setEtapaAuth('codigo');
+      toast.success(`Código enviado por ${canalToken.toUpperCase()} para ${data?.destino_mascarado || "seu contato"}.`);
+    } catch {
+      toast.error("Não foi possível enviar o token. Verifique o CPF ou fale com a recepção.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  const validarTokenEEntrar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cpfLimpo = identificacao.replace(/\D/g, "");
+    if (codigoToken.trim().length < 6) {
+      return toast.error("Digite o código temporário de 6 dígitos.");
+    }
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('verificar-token-checkin', {
+        body: { cpf: cpfLimpo, codigo: codigoToken.trim(), canal: canalToken },
+      });
+      if (error || !data?.paciente) throw error || new Error("Token inválido");
+
+      const pEncontrado = data.paciente;
       setPaciente(pEncontrado);
-      await carregarArquivos(pEncontrado.id, pEncontrado);
+
+      if (Array.isArray(data.arquivos) && data.arquivos.length > 0) {
+        setArquivos(
+          data.arquivos.map((arq: any) => ({
+            ...arq,
+            expira_em: arq.expira_em || calcularPrazoExpiracao(arq.created_at),
+          }))
+        );
+      } else {
+        await carregarArquivos(pEncontrado.id, pEncontrado);
+      }
 
       const { data: meusAgendamentos, error: errAg } = await supabase
         .from('agendamentos')
@@ -213,11 +287,48 @@ export function Checkin() {
         });
         setConsultaHoje(hoje || null);
       }
+
       setTelaAtiva(1);
-    } catch (error) {
-      toast.error("Erro no sistema.");
+    } catch {
+      toast.error("Código inválido ou expirado.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const baixarLaudoComComprovante = async (doc: any, evento: 'VISUALIZOU' | 'BAIXOU') => {
+    const urlDoc = doc?.url_arquivo || doc?.url || "";
+    if (!urlDoc) return toast.error("Arquivo indisponível.");
+
+    const expiraMs = doc?.expira_em ? new Date(doc.expira_em).getTime() : null;
+    if (expiraMs && expiraMs < Date.now()) {
+      return toast.error(`Prazo de ${PRAZO_LAUDO_DIAS} dias encerrado. Solicite nova liberação à recepção.`);
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke('registrar-download-laudo', {
+        body: {
+          paciente_id: paciente.id,
+          arquivo_id: String(doc.id),
+          nome_arquivo: doc.nome_arquivo || "Laudo_Clinico.pdf",
+          evento,
+          cpf_verificado: identificacao.replace(/\D/g, ""),
+          canal_token: canalToken,
+          expira_em: doc.expira_em || null,
+        },
+      });
+
+      if (error) throw error;
+
+      const urlFinal = data?.signed_url || urlDoc;
+      window.open(urlFinal, "_blank", "noopener,noreferrer");
+      toast.success(
+        evento === 'BAIXOU'
+          ? "Download registrado (CFP 06/2019)."
+          : "Visualização registrada (CFP 06/2019)."
+      );
+    } catch {
+      toast.error("Não foi possível validar/registrar o comprovante de entrega.");
     }
   };
 
@@ -228,7 +339,7 @@ export function Checkin() {
       if (error) throw error;
       setConsultaHoje({ ...consultaHoje, status: 'Presenca' });
       toast.success("Recepção notificada com sucesso!");
-    } catch (error) {
+    } catch {
       toast.error("Erro ao confirmar presença.");
     } finally {
       setLoading(false);
@@ -247,7 +358,7 @@ export function Checkin() {
         if (error) throw error;
         setPaciente({ ...paciente, foto_url: base64String });
         toast.success("Foto de perfil atualizada!");
-      } catch (err) {
+      } catch {
         toast.error("Erro ao salvar foto.");
       } finally {
         setLoading(false);
@@ -259,29 +370,106 @@ export function Checkin() {
   const sair = () => {
     setPaciente(null);
     setIdentificacao("");
+    setCodigoToken("");
+    setDestinoMascarado("");
+    setEtapaAuth('cpf');
     setTelaAtiva(0);
     setAbaAtiva('inicio');
     setShowPopup(false);
   };
 
-  const handleComprarServico = (nomeDoServico: string, linkCheckout?: string) => {
-    if (linkCheckout && linkCheckout.startsWith('http')) {
-      window.open(linkCheckout, '_blank');
+  const adicionarEbook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novoEbook.titulo.trim() || !novoEbook.preco.trim()) {
+      return toast.error("Informe título e valor do e-book.");
+    }
+
+    setSalvandoEbook(true);
+    const precoLimpo = novoEbook.preco.replace(/^R\$\s*/i, "").trim();
+    const itemLocal: EbookItem = {
+      id: `ebook-${Date.now()}`,
+      titulo: novoEbook.titulo.trim(),
+      descricao: novoEbook.descricao.trim() || "E-book digital com entrega automática por e-mail.",
+      preco: precoLimpo,
+      checkout_url: novoEbook.checkout_url.trim(),
+      entrega_automatica_email: true,
+      cor: "from-[#1e3a8a] to-blue-900",
+    };
+
+    try {
+      const { error } = await supabase.from("infoprodutos").insert([
+        {
+          titulo: itemLocal.titulo,
+          descricao: itemLocal.descricao,
+          categoria: "ebook",
+          preco_label: `R$ ${itemLocal.preco}`,
+          checkout_url: itemLocal.checkout_url || null,
+          is_new: false,
+        },
+      ]);
+
+      if (error) {
+        console.warn("Fallback local para e-book:", error.message);
+      }
+
+      setEbooks((prev) => [itemLocal, ...prev]);
+
+      if (novoEbook.email_entrega.trim() && itemLocal.checkout_url) {
+        await supabase.functions.invoke("entregar-ebook-email", {
+          body: {
+            ebook_id: itemLocal.id,
+            titulo: itemLocal.titulo,
+            email_comprador: novoEbook.email_entrega.trim(),
+            checkout_url: itemLocal.checkout_url,
+          },
+        }).catch(() => null);
+      }
+
+      toast.success("E-book adicionado ao catálogo!");
+      setNovoEbook({
+        titulo: "",
+        descricao: "",
+        preco: "",
+        checkout_url: "",
+        email_entrega: paciente?.email || "",
+      });
+      setMostrarFormEbook(false);
+    } finally {
+      setSalvandoEbook(false);
+    }
+  };
+
+  const comprarEbookComEntregaEmail = async (item: EbookItem) => {
+    const emailDestino = (novoEbook.email_entrega || paciente?.email || "").trim();
+
+    if (emailDestino) {
+      await supabase.functions.invoke("entregar-ebook-email", {
+        body: {
+          ebook_id: item.id,
+          titulo: item.titulo,
+          preco: item.preco,
+          email_comprador: emailDestino,
+          checkout_url: item.checkout_url,
+          paciente_id: paciente?.id,
+        },
+      }).catch(() => null);
+    }
+
+    if (item.checkout_url && item.checkout_url.startsWith("http")) {
+      window.open(item.checkout_url, "_blank", "noopener,noreferrer");
+      toast.success(
+        emailDestino
+          ? `Checkout aberto. Entrega automática configurada para ${emailDestino}.`
+          : "Checkout aberto. Informe o e-mail na compra para entrega automática."
+      );
       return;
     }
 
     const telefoneClinica = "5568992161717";
-    const mensagem = `Olá! Sou o(a) paciente *${paciente?.nome.trim()}* e vi no Portal SerClin o item *${nomeDoServico}*. Gostaria de mais informações!`;
-    const url = `https://wa.me/${telefoneClinica}?text=${encodeURIComponent(mensagem)}`;
-    window.open(url, '_blank');
-  };
-
-  const handleAbrirPdfGratuito = (titulo: string, url?: string) => {
-    if (url && url.startsWith('http')) {
-      window.open(url, '_blank');
-      return;
-    }
-    toast.info(`Material "${titulo}" será disponibilizado em PDF em breve.`);
+    const msg = `Olá! Quero comprar o e-book *${item.titulo}* (R$ ${item.preco}) para entrega automática por e-mail${
+      emailDestino ? ` (${emailDestino})` : ""
+    }.`;
+    window.open(`https://wa.me/${telefoneClinica}?text=${encodeURIComponent(msg)}`, "_blank");
   };
 
   const consultasFuturas = agendamentos.filter(ag => isAfter(new Date(ag.data_inicio), endOfDay(new Date())));
@@ -289,31 +477,9 @@ export function Checkin() {
 
   const documentoRecente = arquivos.length > 0 ? arquivos[0] : null;
   const linkDocumentoRecente = documentoRecente?.url_arquivo || documentoRecente?.url || "";
-
-  const pdfsGratuitos = [
-    ...postagensBanco
-      .filter((p) => String(p.categoria || "").toLowerCase().includes("pdf") || String(p.categoria || "").toLowerCase().includes("gratuito"))
-      .map((p) => ({
-        id: p.id,
-        titulo: p.titulo,
-        resumo: p.descricao,
-        url: p.checkout_url || "",
-      })),
-    ...pdfsGratuitosIniciais,
-  ];
-
-  const itensPagos = [
-    ...postagensBanco
-      .filter((p) => !String(p.categoria || "").toLowerCase().includes("pdf") && !String(p.categoria || "").toLowerCase().includes("gratuito") && !String(p.categoria || "").toLowerCase().includes("materia"))
-      .map((p) => ({
-        id: p.id,
-        titulo: p.titulo,
-        preco: p.preco_label || "R$ 37,90",
-        resumo: p.descricao,
-        checkout_url: p.checkout_url || "",
-      })),
-    ...itensPagosIniciais,
-  ];
+  const recenteExpirado = documentoRecente?.expira_em
+    ? new Date(documentoRecente.expira_em).getTime() < Date.now()
+    : false;
 
   const materiasPortal = [
     ...postagensBanco
@@ -332,7 +498,6 @@ export function Checkin() {
       <div className="absolute top-[-10%] left-[-10%] w-64 h-64 bg-blue-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-64 h-64 bg-emerald-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
 
-      {/* POPUP NOVIDADE */}
       {showPopup && lancamentoPopup && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 border border-slate-100 shadow-2xl relative flex flex-col items-center text-center">
@@ -353,8 +518,6 @@ export function Checkin() {
                 setShowPopup(false);
                 if (lancamentoPopup.checkout_url) {
                   window.open(lancamentoPopup.checkout_url, '_blank');
-                } else {
-                  handleComprarServico(lancamentoPopup.titulo);
                 }
               }}
               className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase text-[10px] tracking-widest h-12 rounded-xl shadow-lg flex items-center justify-center gap-2"
@@ -365,37 +528,107 @@ export function Checkin() {
         </div>
       )}
 
-      {/* --- TELA 0: LOGIN --- */}
       {telaAtiva === 0 && (
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white rounded-[2.5rem] shadow-xl p-8 md:p-10 relative z-10 border border-gray-100 text-center">
-            <div className="flex flex-col items-center mb-8">
+            <div className="flex flex-col items-center mb-6">
               <img src={logoSer2} alt="SerClin" className="w-20 h-20 object-contain mb-4" />
               <h1 className="text-xl font-black text-[#1e3a8a] uppercase tracking-tighter">Portal do Paciente</h1>
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Seu Espaço SerClin</p>
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Acesso Protegido • SSL Ativo</p>
             </div>
 
-            <form onSubmit={entrarNoPortal} className="space-y-6">
-              <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Telefone, CPF DO PACIENTE ou RESPONSÁVEL</label>
-                <div className="relative">
-                  <Search className="absolute left-4 top-4 h-5 w-5 text-gray-300" />
-                  <Input type="tel" required placeholder="Digite os números..." value={identificacao} onChange={handleInput} className="bg-gray-50 border-none h-14 pl-12 text-sm font-bold rounded-2xl text-gray-700 w-full" />
+            {etapaAuth === 'cpf' ? (
+              <form onSubmit={solicitarTokenAcesso} className="space-y-5">
+                <div className="space-y-2 text-left">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">CPF do Paciente ou Responsável</label>
+                  <div className="relative">
+                    <Search className="absolute left-4 top-4 h-5 w-5 text-gray-300" />
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      placeholder="000.000.000-00"
+                      value={identificacao}
+                      onChange={handleCpfInput}
+                      className="bg-gray-50 border-none h-14 pl-12 text-sm font-bold rounded-2xl text-gray-700 w-full"
+                    />
+                  </div>
                 </div>
-              </div>
-              <Button type="submit" disabled={loading} className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase tracking-widest h-14 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2">
-                {loading ? "Acessando..." : <>Entrar no Portal <ArrowRight size={18} /></>}
-              </Button>
-            </form>
+
+                <div className="grid grid-cols-2 gap-2 text-left">
+                  <button
+                    type="button"
+                    onClick={() => setCanalToken('email')}
+                    className={`h-11 rounded-xl border text-xs font-black uppercase flex items-center justify-center gap-1.5 transition ${
+                      canalToken === 'email'
+                        ? 'border-[#1e3a8a] bg-blue-50 text-[#1e3a8a]'
+                        : 'border-slate-200 bg-white text-slate-500'
+                    }`}
+                  >
+                    <Mail size={14} /> Token E-mail
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCanalToken('sms')}
+                    className={`h-11 rounded-xl border text-xs font-black uppercase flex items-center justify-center gap-1.5 transition ${
+                      canalToken === 'sms'
+                        ? 'border-[#1e3a8a] bg-blue-50 text-[#1e3a8a]'
+                        : 'border-slate-200 bg-white text-slate-500'
+                    }`}
+                  >
+                    <MessageSquare size={14} /> Token SMS
+                  </button>
+                </div>
+
+                <Button type="submit" disabled={loading} className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black uppercase tracking-widest h-14 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2">
+                  {loading ? "Enviando token..." : <>Enviar Token de Acesso <ArrowRight size={18} /></>}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={validarTokenEEntrar} className="space-y-5">
+                <div className="rounded-2xl bg-blue-50 border border-blue-100 p-3.5 text-left">
+                  <p className="text-[10px] font-black uppercase text-[#1e3a8a] flex items-center gap-1.5">
+                    <ShieldCheck size={14} /> Token enviado por {canalToken.toUpperCase()}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-1">
+                    Destino: <strong>{destinoMascarado}</strong>. Válido por 10 minutos.
+                  </p>
+                </div>
+
+                <div className="space-y-2 text-left">
+                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Código Temporário (6 dígitos)</label>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    placeholder="000000"
+                    value={codigoToken}
+                    onChange={(e) => setCodigoToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    className="bg-gray-50 border-none h-14 text-center text-lg font-black tracking-[0.35em] rounded-2xl text-[#1e3a8a] w-full"
+                  />
+                </div>
+
+                <Button type="submit" disabled={loading} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest h-14 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2">
+                  {loading ? "Validando..." : <>Confirmar e Entrar <ArrowRight size={18} /></>}
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={() => { setEtapaAuth('cpf'); setCodigoToken(""); }}
+                  className="w-full text-xs font-bold text-slate-500 hover:text-[#1e3a8a] py-1"
+                >
+                  Alterar CPF ou reenviar token
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}
 
-      {/* --- TELA 1: PORTAL INTERNO --- */}
       {telaAtiva === 1 && paciente && (
         <div className="flex-1 flex flex-col z-10 w-full max-w-md mx-auto bg-white shadow-2xl min-h-[100dvh] relative pb-24">
 
-          {/* CABEÇALHO MOBILE */}
           <div className="bg-[#1e3a8a] px-5 pt-10 pb-6 text-white rounded-b-[2rem] shadow-md flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center overflow-hidden shrink-0">
@@ -412,14 +645,10 @@ export function Checkin() {
             </button>
           </div>
 
-          {/* CONTEÚDO ROLÁVEL */}
           <div className="flex-1 overflow-y-auto p-5 space-y-6">
 
-            {/* ABA INÍCIO */}
             {abaAtiva === 'inicio' && (
               <div className="space-y-6 animate-in fade-in duration-200">
-
-                {/* CARD DE ACESSO RÁPIDO AO LAUDO */}
                 {documentoRecente && linkDocumentoRecente ? (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-3xl p-5 shadow-sm flex flex-col gap-3 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
@@ -428,18 +657,21 @@ export function Checkin() {
                       <div className="space-y-1 min-w-0">
                         <span className="text-[9px] font-black text-emerald-700 bg-emerald-200/60 px-2 py-0.5 rounded uppercase tracking-wider">LAUDO DISPONÍVEL</span>
                         <h4 className="text-sm font-black text-slate-800 leading-tight pt-1 truncate">{documentoRecente.nome_arquivo}</h4>
-                        <p className="text-xs text-slate-600 font-medium">Seu documento clínico está pronto para baixar ou abrir.</p>
+                        <p className="text-xs text-slate-600 font-medium">
+                          {recenteExpirado
+                            ? `Prazo de ${PRAZO_LAUDO_DIAS} dias encerrado.`
+                            : `Disponível até ${format(new Date(documentoRecente.expira_em), "dd/MM/yyyy")}. Comprovante CFP 06/2019 ativo.`}
+                        </p>
                       </div>
                     </div>
-                    <a
-                      href={linkDocumentoRecente}
-                      target="_blank"
-                      rel="noreferrer"
-                      download
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-[11px] tracking-widest uppercase py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-md transition-all"
+                    <Button
+                      type="button"
+                      disabled={recenteExpirado}
+                      onClick={() => void baixarLaudoComComprovante(documentoRecente, 'BAIXOU')}
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-[11px] tracking-widest py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-md transition-all disabled:opacity-50"
                     >
-                      <Download size={15} /> Baixar Laudo em PDF
-                    </a>
+                      <Download size={15} /> {recenteExpirado ? "Prazo Encerrado" : "Baixar Laudo em PDF"}
+                    </Button>
                   </div>
                 ) : (
                   <button
@@ -514,7 +746,6 @@ export function Checkin() {
               </div>
             )}
 
-            {/* ABA LAUDOS */}
             {abaAtiva === 'laudos' && (
               <div className="space-y-4 animate-in fade-in duration-200">
                 <div className="flex items-center justify-between">
@@ -527,7 +758,9 @@ export function Checkin() {
                 {arquivos.length > 0 ? (
                   <div className="space-y-3">
                     {arquivos.map((doc) => {
-                      const urlDoc = doc.url_arquivo || doc.url || "#";
+                      const expirado = doc?.expira_em
+                        ? new Date(doc.expira_em).getTime() < Date.now()
+                        : false;
                       return (
                         <div key={doc.id} className="bg-white border border-gray-200 rounded-3xl p-5 shadow-sm space-y-3">
                           <div className="flex items-start gap-3">
@@ -539,32 +772,33 @@ export function Checkin() {
                                 {doc.tipo_documento || "Laudo"}
                               </span>
                               <h4 className="text-sm font-black text-gray-800 mt-1 break-all">{doc.nome_arquivo}</h4>
-                              {doc.created_at && (
-                                <p className="text-[11px] text-gray-400 mt-0.5">
-                                  Disponível em {format(new Date(doc.created_at), "dd/MM/yyyy 'às' HH:mm")}
+                              {doc.expira_em && (
+                                <p className={`text-[11px] mt-0.5 ${expirado ? 'text-red-600 font-bold' : 'text-gray-400'}`}>
+                                  {expirado
+                                    ? `Prazo de ${PRAZO_LAUDO_DIAS} dias encerrado`
+                                    : `Disponível até ${format(new Date(doc.expira_em), "dd/MM/yyyy")}`}
                                 </p>
                               )}
                             </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-2 pt-1">
-                            <a
-                              href={urlDoc}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                            <Button
+                              type="button"
+                              disabled={expirado}
+                              onClick={() => void baixarLaudoComComprovante(doc, 'VISUALIZOU')}
+                              className="bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                             >
                               <ExternalLink size={14} /> Abrir
-                            </a>
-                            <a
-                              href={urlDoc}
-                              target="_blank"
-                              rel="noreferrer"
-                              download
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                            </Button>
+                            <Button
+                              type="button"
+                              disabled={expirado}
+                              onClick={() => void baixarLaudoComComprovante(doc, 'BAIXOU')}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                             >
                               <Download size={14} /> Baixar
-                            </a>
+                            </Button>
                           </div>
                         </div>
                       );
@@ -580,7 +814,6 @@ export function Checkin() {
               </div>
             )}
 
-            {/* ABA HISTÓRICO */}
             {abaAtiva === 'historico' && (
               <div className="space-y-4 animate-in fade-in duration-200">
                 <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest mb-4">Meu Histórico Clínico</h3>
@@ -604,8 +837,8 @@ export function Checkin() {
                           type="button"
                           variant="outline"
                           onClick={() => {
-                            if (linkDocumentoRecente) {
-                              window.open(linkDocumentoRecente, '_blank');
+                            if (documentoRecente && linkDocumentoRecente) {
+                              void baixarLaudoComComprovante(documentoRecente, 'VISUALIZOU');
                             } else {
                               setAbaAtiva('laudos');
                               toast.info("Confira a aba de Laudos para documentos disponíveis.");
@@ -622,242 +855,120 @@ export function Checkin() {
               </div>
             )}
 
-            {/* ABA SERVIÇOS / INFORMES / MATERIAIS */}
+            {/* ABA SERVIÇOS: SOMENTE E-BOOKS + CADASTRO DE NOVO E-BOOK */}
             {abaAtiva === 'servicos' && (
-              <div className="space-y-8 animate-in fade-in duration-200 pb-4">
+              <div className="space-y-6 animate-in fade-in duration-200 pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest flex items-center gap-2">
+                      <BookOpen size={18} className="text-amber-500" /> E-books SerClin
+                    </h3>
+                    <p className="text-[11px] text-slate-500">Entrega automática via e-mail cadastrado na compra.</p>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => setMostrarFormEbook((prev) => !prev)}
+                    className="bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase h-10 px-3 rounded-xl flex items-center gap-1 shrink-0"
+                  >
+                    <Plus size={14} /> {mostrarFormEbook ? "Fechar" : "Novo E-book"}
+                  </Button>
+                </div>
 
-                {/* MATÉRIAS E INFORMAÇÕES PARA O PACIENTE ACOMPANHAR */}
-                <div className="space-y-3">
+                {mostrarFormEbook && (
+                  <form onSubmit={adicionarEbook} className="bg-slate-50 border border-slate-200 rounded-3xl p-4 space-y-3">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#1e3a8a]">Cadastrar Novo E-book</p>
+                    <Input
+                      required
+                      placeholder="Título do e-book"
+                      value={novoEbook.titulo}
+                      onChange={(e) => setNovoEbook({ ...novoEbook, titulo: e.target.value })}
+                      className="bg-white h-10 text-xs font-bold"
+                    />
+                    <Input
+                      placeholder="Descrição curta"
+                      value={novoEbook.descricao}
+                      onChange={(e) => setNovoEbook({ ...novoEbook, descricao: e.target.value })}
+                      className="bg-white h-10 text-xs"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        required
+                        placeholder="Valor (ex: 47,90)"
+                        value={novoEbook.preco}
+                        onChange={(e) => setNovoEbook({ ...novoEbook, preco: e.target.value })}
+                        className="bg-white h-10 text-xs font-bold"
+                      />
+                      <Input
+                        type="url"
+                        placeholder="Link de pagamento (https://...)"
+                        value={novoEbook.checkout_url}
+                        onChange={(e) => setNovoEbook({ ...novoEbook, checkout_url: e.target.value })}
+                        className="bg-white h-10 text-xs"
+                      />
+                    </div>
+                    <Input
+                      type="email"
+                      placeholder="E-mail cadastrado para entrega automática"
+                      value={novoEbook.email_entrega}
+                      onChange={(e) => setNovoEbook({ ...novoEbook, email_entrega: e.target.value })}
+                      className="bg-white h-10 text-xs"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={salvandoEbook}
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase h-11 rounded-xl flex items-center justify-center gap-1.5"
+                    >
+                      <Send size={13} /> {salvandoEbook ? "Salvando..." : "Salvar E-book"}
+                    </Button>
+                  </form>
+                )}
+
+                <div className="grid grid-cols-1 gap-4">
+                  {ebooks.map((item) => (
+                    <div key={item.id} className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+                      <div className={`bg-gradient-to-br ${item.cor || "from-[#1e3a8a] to-blue-900"} p-4 text-white flex items-center justify-between gap-3`}>
+                        <div className="min-w-0">
+                          <span className="text-[9px] font-black uppercase tracking-widest bg-white/15 px-2 py-0.5 rounded-full">
+                            E-book • E-mail automático
+                          </span>
+                          <h4 className="font-black text-base leading-tight mt-1.5 truncate">{item.titulo}</h4>
+                        </div>
+                        <span className="text-sm font-black bg-white text-[#1e3a8a] px-3 py-1 rounded-xl shrink-0">
+                          R$ {item.preco}
+                        </span>
+                      </div>
+
+                      <div className="p-4 space-y-3">
+                        <p className="text-xs text-slate-600 leading-relaxed">{item.descricao}</p>
+                        <Button
+                          type="button"
+                          onClick={() => void comprarEbookComEntregaEmail(item)}
+                          className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-widest h-11 rounded-xl flex items-center justify-center gap-1.5"
+                        >
+                          <Play size={12} fill="currentColor" /> Comprar e Receber por E-mail
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-3 pt-2">
                   <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
                     <Megaphone size={16} className="text-[#1e3a8a]" /> Informes e Matérias
                   </h3>
-                  <div className="space-y-3">
-                    {materiasPortal.map((mat) => (
-                      <div key={mat.id} className="bg-blue-50/60 border border-blue-100 rounded-3xl p-5 space-y-2">
-                        <span className="text-[9px] font-black uppercase tracking-wider bg-white text-[#1e3a8a] px-2.5 py-1 rounded-full inline-block">
-                          {mat.tag}
-                        </span>
-                        <h4 className="font-black text-sm text-slate-900 leading-snug">{mat.titulo}</h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">{mat.resumo}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* PDFS GRATUITOS PARA LEITURA */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
-                      <BookOpen size={16} className="text-emerald-600" /> PDFs Gratuitos para Leitura
-                    </h3>
-                    <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded uppercase">Gratuito</span>
-                  </div>
-                  <div className="space-y-3">
-                    {pdfsGratuitos.map((pdf) => (
-                      <div key={pdf.id} className="bg-white border border-gray-200 rounded-3xl p-4 shadow-sm flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-black text-gray-800 leading-snug">{pdf.titulo}</h4>
-                          <p className="text-[11px] text-gray-500 mt-1 leading-snug">{pdf.resumo}</p>
-                        </div>
-                        <Button
-                          type="button"
-                          onClick={() => handleAbrirPdfGratuito(pdf.titulo, pdf.url)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider h-10 px-3.5 rounded-xl shrink-0"
-                        >
-                          Ler PDF
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* MATERIAIS E OFERTAS PAGAS (EX.: R$ 37,90) */}
-                <div className="space-y-3">
-                  <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
-                    <Sparkles size={16} className="text-amber-500" /> Materiais e Ofertas Especiais
-                  </h3>
-                  <div className="space-y-3">
-                    {itensPagos.map((item) => (
-                      <div key={item.id} className="bg-white border border-amber-200 rounded-3xl p-5 shadow-sm space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
-                            CONTEÚDO PRÁTICO
-                          </span>
-                          <span className="text-sm font-black text-[#1e3a8a]">{item.preco}</span>
-                        </div>
-                        <h4 className="font-black text-sm text-slate-900 leading-snug">{item.titulo}</h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">{item.resumo}</p>
-                        <Button
-                          type="button"
-                          onClick={() => handleComprarServico(item.titulo, item.checkout_url)}
-                          className="w-full bg-[#1e3a8a] hover:bg-black text-white font-black text-[10px] uppercase tracking-widest h-11 rounded-xl flex items-center justify-center gap-1.5"
-                        >
-                          Quero Adquirir ({item.preco}) <ArrowRight size={13} />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* GRUPO TERAPÊUTICO AUTISMO ADULTO */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest flex items-center gap-2">
-                      <Sparkles size={16} className="text-secondary animate-pulse" /> Vagas Prioritárias
-                    </h3>
-                    <span className="text-[9px] bg-red-100 text-red-600 font-black px-2 py-0.5 rounded uppercase tracking-wide">Apenas 8 Vagas</span>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-[#1e3a8a] to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-blue-800 relative overflow-hidden">
-                    <div className="absolute -right-6 -bottom-6 opacity-5 font-black text-9xl italic select-none pointer-events-none">8V</div>
-
-                    <span className="text-[9px] font-black tracking-widest text-secondary uppercase bg-amber-500/10 px-3 py-1 rounded-full border border-secondary/20">
-                      PROGRAMA EXCLUSIVO ADULTOS
-                    </span>
-
-                    <h4 className="font-serif font-bold italic text-2xl text-white mt-3 leading-tight">
-                      Grupo de Desenvolvimento <br />
-                      <span className="font-sans font-light text-slate-300 not-italic text-lg lowercase block mt-0.5">
-                        de conexões sociais e autonomia
+                  {materiasPortal.map((mat) => (
+                    <div key={mat.id} className="bg-blue-50/60 border border-blue-100 rounded-3xl p-5 space-y-2">
+                      <span className="text-[9px] font-black uppercase tracking-wider bg-white text-[#1e3a8a] px-2.5 py-1 rounded-full inline-block">
+                        {mat.tag}
                       </span>
-                    </h4>
-
-                    <p className="text-xs text-slate-300 font-normal leading-relaxed mt-3 mb-6">
-                      Desenvolvido para adultos neuroatípicos focando em comunicação prática, nuances sociais (ironia/sarcasmo), autorregulação e decodificação do ambiente profissional.
-                    </p>
-
-                    <div className="flex items-center justify-between gap-4 pt-4 border-t border-white/10">
-                      <div>
-                        <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Triagem Obrigatória</p>
-                        <p className="text-base font-black text-secondary">R$ 100,00</p>
-                      </div>
-                      <Button
-                        onClick={() => handleComprarServico("Triagem OBRIGATÓRIA - Grupo Terapêutico Adulto")}
-                        className="bg-secondary hover:bg-white text-primary font-black text-[10px] uppercase tracking-wider h-11 px-5 rounded-xl shadow-md transition-all shrink-0"
-                      >
-                        Garantir Minha Vaga <ArrowRight size={12} className="ml-1" />
-                      </Button>
+                      <h4 className="font-black text-sm text-slate-900 leading-snug">{mat.titulo}</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">{mat.resumo}</p>
                     </div>
-                  </div>
+                  ))}
                 </div>
-
-                {/* CLUB SERCLIN */}
-                <div className="space-y-3">
-                  <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest">Acesso de Alta Performance</h3>
-
-                  <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
-                    <div className="absolute right-[-20px] top-[-20px] text-white/5 text-[8rem] font-black pointer-events-none">CLUB</div>
-
-                    <h4 className="font-black uppercase text-xl tracking-tight mb-1 flex items-center gap-2">
-                      <Brain size={20} className="text-white animate-pulse" /> Club SerClin
-                    </h4>
-                    <p className="text-xs font-bold text-orange-50 uppercase mb-5 w-11/12 leading-relaxed">
-                      Seu ecossistema completo de saúde, inteligência emocional e evolução contínua com condições exclusivas na clínica.
-                    </p>
-
-                    <Button
-                      onClick={() => handleComprarServico("Adesão ao Club SerClin", "https://invoice.infinitepay.io/plans/instituto-serclin/0HJPOIpqjg")}
-                      className="w-full bg-white text-orange-600 hover:bg-orange-50 font-black text-[11px] uppercase tracking-widest h-12 rounded-xl shadow-md flex items-center justify-center gap-1.5"
-                    >
-                      Fazer Parte do Club <ArrowRight size={14} />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* CARROSSEL DE E-BOOKS */}
-                <div className="space-y-3">
-                  <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest flex items-center gap-2">
-                    <BookOpen size={18} className="text-amber-500" /> E-books SerClin
-                  </h3>
-
-                  <div className="flex overflow-x-auto gap-4 pb-4 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                    {ebooksSerClin.map((ebook) => (
-                      <div key={ebook.id} className={`min-w-[140px] h-[200px] rounded-2xl bg-gradient-to-br ${ebook.cor} p-4 flex flex-col justify-end relative shadow-lg snap-center shrink-0 group cursor-pointer hover:scale-105 transition-transform`} onClick={() => toast.info("Em breve: Visualizador de PDF")}>
-                        <div className="absolute inset-0 bg-black/20 rounded-2xl group-hover:bg-transparent transition-colors"></div>
-                        <div className="relative z-10 text-left">
-                          <p className="text-[9px] font-black text-white/80 uppercase tracking-widest mb-1">{ebook.subtitulo}</p>
-                          <h4 className="text-sm font-black text-white leading-tight mb-3">{ebook.titulo}</h4>
-                          <button className="bg-white text-gray-900 text-[10px] font-black uppercase px-3 py-1.5 rounded-full flex items-center gap-1 shadow-md">
-                            <Play size={10} fill="currentColor" /> Ler
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* OFICINA DAS EMOÇÕES */}
-                <div className="space-y-3">
-                  <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest">Serviços Especiais</h3>
-                  <div className="bg-gradient-to-r from-orange-400 to-amber-500 rounded-3xl p-6 text-white shadow-md relative overflow-hidden">
-                    <div className="absolute -right-4 -bottom-4 opacity-20">
-                      <User size={100} />
-                    </div>
-                    <h4 className="font-black uppercase text-xl mb-1 relative z-10">Oficina das Emoções</h4>
-                    <p className="text-xs font-bold text-orange-50 uppercase mb-4 w-4/5 relative z-10">
-                      Desenvolvimento infantil através da ludoterapia em grupo. Em breve novas turmas!
-                    </p>
-                    <Button
-                      onClick={() => handleComprarServico("Oficina das Emoções (Lista de Espera)")}
-                      className="bg-white text-orange-600 hover:bg-orange-50 font-black text-[10px] uppercase h-10 rounded-xl relative z-10 shadow-sm"
-                    >
-                      Entrar na Lista
-                    </Button>
-                  </div>
-                </div>
-
-                {/* OUTROS PROTOCOLOS */}
-                <div className="space-y-4 pt-2">
-                  <div className="flex flex-col space-y-1">
-                    <h3 className="font-black text-gray-800 uppercase text-xs tracking-widest">Outros Protocolos de Cuidados</h3>
-                    <p className="text-[11px] text-gray-400 font-medium">Opções de manutenção emocional individual regular</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-5">
-                    {planosSerClin.map((plano, idx) => (
-                      <div key={idx} className={`bg-white rounded-3xl shadow-sm border ${plano.destaque ? 'border-amber-400/60 ring-1 ring-amber-400/10' : 'border-gray-100'} p-5 relative overflow-hidden`}>
-
-                        {plano.destaque && (
-                          <div className="absolute top-0 right-0 bg-amber-400 text-amber-950 text-[8px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-lg shadow-sm">
-                            {plano.destaque}
-                          </div>
-                        )}
-
-                        <h4 className="font-black text-[#1e3a8a] text-base mb-0.5">{plano.nome}</h4>
-                        <p className="text-[13px] text-gray-500 font-normal mb-3 pr-10 leading-tight">{plano.desc}</p>
-
-                        <div className="flex items-end gap-1 mb-4">
-                          <span className="text-sm font-bold text-gray-400">R$</span>
-                          <span className="text-2xl font-black text-[#1e3a8a] leading-none">{plano.preco}</span>
-                          <span className="text-[10px] font-bold text-gray-400 mb-0.5">/mês</span>
-                        </div>
-
-                        <div className="space-y-2.5 mb-5 border-t border-gray-50 pt-4">
-                          {plano.itens.slice(0, 3).map((item, i) => (
-                            <div key={i} className="flex items-start gap-2">
-                              <div className="mt-0.5 bg-amber-100 rounded-full p-0.5 shrink-0">
-                                <Check size={8} className="text-amber-600 font-bold" />
-                              </div>
-                              <p className="text-[13px] font-normal text-gray-600 leading-none">{item}</p>
-                            </div>
-                          ))}
-                        </div>
-
-                        <Button
-                          onClick={() => handleComprarServico(plano.nome, plano.link)}
-                          className="w-full h-11 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-gray-50 hover:bg-gray-100 text-[#1e3a8a] border border-gray-100"
-                        >
-                          Contratar Protocolo
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
               </div>
             )}
 
-            {/* ABA PERFIL */}
             {abaAtiva === 'perfil' && (
               <div className="space-y-6 animate-in fade-in duration-200 text-center">
                 <h3 className="font-black text-gray-800 uppercase text-sm tracking-widest text-left mb-6">Meu Cadastro</h3>
@@ -884,7 +995,9 @@ export function Checkin() {
                   {arquivos.length > 0 ? (
                     <div className="grid grid-cols-1 gap-3">
                       {arquivos.map((doc) => {
-                        const urlDoc = doc.url_arquivo || doc.url || "#";
+                        const expirado = doc?.expira_em
+                          ? new Date(doc.expira_em).getTime() < Date.now()
+                          : false;
                         return (
                           <div key={doc.id} className="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 flex items-center justify-between">
                             <div className="flex items-center gap-3 text-left min-w-0">
@@ -896,14 +1009,14 @@ export function Checkin() {
                                 <p className="text-[11px] font-bold text-gray-700 truncate">{doc.nome_arquivo}</p>
                               </div>
                             </div>
-                            <a
-                              href={urlDoc}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="p-3 bg-white text-blue-600 rounded-xl shadow-sm hover:bg-blue-600 hover:text-white transition-all shrink-0"
+                            <Button
+                              type="button"
+                              disabled={expirado}
+                              onClick={() => void baixarLaudoComComprovante(doc, 'VISUALIZOU')}
+                              className="p-3 bg-white text-blue-600 rounded-xl shadow-sm hover:bg-blue-600 hover:text-white transition-all shrink-0 disabled:opacity-50"
                             >
                               <ExternalLink size={18} />
-                            </a>
+                            </Button>
                           </div>
                         );
                       })}
@@ -932,10 +1045,8 @@ export function Checkin() {
                 </div>
               </div>
             )}
-
           </div>
 
-          {/* BARRA INFERIOR MOBILE */}
           <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-gray-100 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] pt-2 px-2 flex justify-between z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.06)]">
             <button onClick={() => setAbaAtiva('inicio')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'inicio' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
               <CalendarDays size={20} className="mb-1" />
@@ -954,14 +1065,13 @@ export function Checkin() {
             </button>
             <button onClick={() => setAbaAtiva('servicos')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'servicos' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
               <ShoppingBag size={20} className="mb-1" />
-              <span className="text-[9px] font-black uppercase tracking-wider">Serviços</span>
+              <span className="text-[9px] font-black uppercase tracking-wider">E-books</span>
             </button>
             <button onClick={() => setAbaAtiva('perfil')} className={`flex flex-col items-center p-2 flex-1 transition-colors ${abaAtiva === 'perfil' ? 'text-[#1e3a8a]' : 'text-gray-400'}`}>
               <User size={20} className="mb-1" />
               <span className="text-[9px] font-black uppercase tracking-wider">Perfil</span>
             </button>
           </div>
-
         </div>
       )}
     </div>
