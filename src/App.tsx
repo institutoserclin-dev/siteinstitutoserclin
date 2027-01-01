@@ -7,6 +7,15 @@ import FormularioAlerta from './pages/corporativo/FormularioAlerta';
 
 // --- IMPORTAÇÃO DAS PÁGINAS ---
 import Home from './pages/Home';
+import Sobre from './pages/public/Sobre';
+import Empresas from './pages/public/Empresas';
+import Escolas from './pages/public/Escolas';
+import Escritorios from './pages/public/Escritorios';
+import Familias from './pages/public/Familias';
+import Laudos from './pages/public/Laudos';
+import SerClinSocial from './pages/public/SerClinSocial';
+import Conteudo from './pages/public/Conteudo';
+import Contato from './pages/public/Contato';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Pacientes } from './pages/Pacientes';
@@ -79,7 +88,17 @@ export function App() {
         {/* ==========================================
             ROTAS PÚBLICAS
             ========================================== */}
-        <Route path="/" element={<Home />} /> 
+        <Route path="/" element={<Home />} />
+        <Route path="/sobre" element={<Sobre />} />
+        <Route path="/empresas" element={<Empresas />} />
+        <Route path="/escolas" element={<Escolas />} />
+        <Route path="/escritorios" element={<Escritorios />} />
+        <Route path="/familias" element={<Familias />} />
+        <Route path="/laudos" element={<Laudos />} />
+        <Route path="/serclin-social" element={<SerClinSocial />} />
+        <Route path="/conteudo" element={<Conteudo />} />
+        <Route path="/contato" element={<Contato />} />
+        <Route path="/portal" element={<Navigate to="/checkin" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/checkin" element={<Checkin />} />
         <Route path="/validar/:id" element={<Validar />} />
