@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { PublicNavbar } from "./PublicNavbar";
 import { PublicFooter } from "./PublicFooter";
+import { BackToTopButton } from "./BackToTopButton";
 import { SEO_BY_ROUTE } from "@/data/serclin";
 
 interface PublicLayoutProps {
@@ -29,6 +30,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
       <PublicNavbar />
       <main className="flex-1">{children}</main>
       <PublicFooter />
+      <BackToTopButton />
     </div>
   );
 }
