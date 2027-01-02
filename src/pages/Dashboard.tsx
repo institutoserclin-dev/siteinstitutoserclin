@@ -511,13 +511,19 @@ export function Dashboard() {
   );
 
   return (
-    <div className="h-[100dvh] w-full bg-gray-50 flex flex-col font-sans overflow-hidden text-left">
+    <div className="h-[100dvh] w-full bg-[#f7f8fb] flex flex-col font-sans overflow-hidden text-left text-[#071a38]">
       <style>{`
-        .rbc-agenda-view table.rbc-agenda-table tbody > tr > td { color: #1f2937 !important; font-weight: 800 !important; font-size: 14px !important; }
-        .rbc-agenda-view { background-color: #ffffff; border-radius: 1.5rem; overflow: hidden; border: 1px solid #e5e7eb; }
-        .rbc-agenda-date-cell, .rbc-agenda-time-cell { color: #1e3a8a !important; font-weight: 800 !important; }
-        .rbc-toolbar button { color: #1e3a8a !important; font-weight: bold; }
-        .rbc-toolbar button.rbc-active { background-color: #1e3a8a !important; color: white !important; }
+        .rbc-agenda-view table.rbc-agenda-table tbody > tr > td { color: #071a38 !important; font-weight: 700 !important; font-size: 14px !important; }
+        .rbc-agenda-view { background-color: #ffffff; border-radius: 1.5rem; overflow: hidden; border: 1px solid #e2e6ef; }
+        .rbc-agenda-date-cell, .rbc-agenda-time-cell { color: #071a38 !important; font-weight: 800 !important; }
+        .rbc-toolbar { padding: 14px 18px !important; border-bottom: 1px solid #e2e6ef !important; background-color: #ffffff !important; margin-bottom: 0 !important; }
+        .rbc-toolbar .rbc-toolbar-label { color: #071a38 !important; font-family: 'Cormorant Garamond', Georgia, serif !important; font-size: 1.45rem !important; font-weight: 700 !important; text-transform: capitalize; }
+        .rbc-toolbar button { color: #071a38 !important; font-weight: 700 !important; border-color: #d6dce8 !important; border-radius: 0.65rem !important; padding: 6px 12px !important; font-size: 12px !important; transition: all 0.15s ease; }
+        .rbc-toolbar button:hover { background-color: #f1f5f9 !important; color: #071a38 !important; }
+        .rbc-toolbar button.rbc-active { background-color: #071a38 !important; color: #ffffff !important; border-color: #071a38 !important; }
+        .rbc-header { color: #071a38 !important; font-weight: 800 !important; font-size: 12px !important; padding: 10px 4px !important; background-color: #f8fafc !important; border-bottom: 1px solid #e2e6ef !important; text-transform: uppercase; }
+        .rbc-time-gutter .rbc-timeslot-group { color: #334155 !important; font-weight: 700 !important; font-size: 11px !important; }
+        .rbc-today { background-color: rgba(212, 168, 75, 0.08) !important; }
 
         .rbc-timeslot-group { min-height: 64px !important; }
         .rbc-time-slot { min-height: 32px !important; }
@@ -540,75 +546,66 @@ export function Dashboard() {
         }
       `}</style>
 
-      <header className="bg-white border-b px-4 md:px-8 shadow-sm z-50 sticky top-0 w-full pt-[var(--safe-top)]">
-        <div className="flex justify-between items-center h-[95px] max-w-[1800px] mx-auto">
-          <div className="flex items-center gap-3 shrink-0 cursor-pointer" onClick={() => navigate('/')}>
-            <img src={logoSer2} className="w-12 h-12 md:w-16 md:h-16 object-contain" alt="SerClin" />
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 px-4 md:px-8 shadow-md z-50 sticky top-0 w-full pt-[var(--safe-top)]">
+        <div className="flex justify-between items-center h-[84px] max-w-[1800px] mx-auto gap-3">
+          <div className="flex items-center gap-3 shrink-0 cursor-pointer group" onClick={() => navigate('/')}>
+            <div className="w-11 h-11 md:w-12 md:h-12 rounded-full bg-white p-1.5 shadow-md ring-2 ring-[#d4a84b]/40 flex items-center justify-center shrink-0">
+              <img src={logoSer2} className="w-full h-full object-contain" alt="SerClin" />
+            </div>
             <div className="hidden sm:flex flex-col text-left">
-              <h1 className="text-sm md:text-xl font-black text-[#1e3a8a] uppercase leading-none tracking-tighter">
-                SerClin
+              <h1 className="font-serif text-xl md:text-2xl font-semibold text-white leading-none tracking-tight">
+                Instituto SerClin
               </h1>
-              <p className="text-[7px] md:text-[11px] text-gray-500 font-bold uppercase mt-1 tracking-[0.2em]">
+              <p className="text-[10px] text-[#e8c266] font-bold uppercase mt-1 tracking-[0.18em]">
                 Neuropsicologia Integrada
               </p>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-5 flex-1 justify-center px-4 overflow-visible">
-            <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/pacientes')}>
-              <Button variant="ghost" size="icon" className="text-blue-700 hover:bg-blue-50 h-10 w-10">
-                <Users size={24} />
-              </Button>
-              <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-blue-700">Pacientes</span>
+          <div className="hidden md:flex items-center gap-2 lg:gap-4 flex-1 justify-center px-2 overflow-visible">
+            <div className="flex flex-col items-center gap-0.5 cursor-pointer group px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition-colors" onClick={() => navigate('/sistema/pacientes')}>
+              <Users size={20} className="text-[#e8c266] group-hover:scale-105 transition-transform" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 group-hover:text-white">Pacientes</span>
             </div>
 
-            <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/crm')}>
-              <Button variant="ghost" size="icon" className="text-indigo-700 hover:bg-indigo-50 h-10 w-10">
-                <Kanban size={24} />
-              </Button>
-              <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-indigo-700">CRM</span>
+            <div className="flex flex-col items-center gap-0.5 cursor-pointer group px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition-colors" onClick={() => navigate('/sistema/crm')}>
+              <Kanban size={20} className="text-[#e8c266] group-hover:scale-105 transition-transform" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 group-hover:text-white">CRM</span>
             </div>
 
-            <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/contrato')}>
-              <Button variant="ghost" size="icon" className="text-amber-600 hover:bg-amber-50 h-10 w-10">
-                <FileCheck size={24} className="text-amber-600" />
-              </Button>
-              <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-amber-600">Contratos</span>
+            <div className="flex flex-col items-center gap-0.5 cursor-pointer group px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition-colors" onClick={() => navigate('/sistema/contrato')}>
+              <FileCheck size={20} className="text-[#e8c266] group-hover:scale-105 transition-transform" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 group-hover:text-white">Contratos</span>
             </div>
 
             {meuPerfil?.permissao_financeiro && (
-              <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/repasses')}>
-                <Button variant="ghost" size="icon" className="text-blue-600 hover:bg-blue-50 h-10 w-10">
-                  <HandCoins size={24} />
-                </Button>
-                <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-blue-600">Repasses</span>
+              <div className="flex flex-col items-center gap-0.5 cursor-pointer group px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition-colors" onClick={() => navigate('/sistema/repasses')}>
+                <HandCoins size={20} className="text-[#e8c266] group-hover:scale-105 transition-transform" />
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 group-hover:text-white">Repasses</span>
               </div>
             )}
 
-            <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={() => navigate('/sistema/encaminhamentos')}>
-              <Button variant="ghost" size="icon" className="text-emerald-600 hover:bg-emerald-50 h-10 w-10">
-                <GraduationCap size={24} />
-              </Button>
-              <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-emerald-600">Encaminhamentos</span>
+            <div className="flex flex-col items-center gap-0.5 cursor-pointer group px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition-colors" onClick={() => navigate('/sistema/equipe')}>
+              <FileText size={20} className="text-[#e8c266] group-hover:scale-105 transition-transform" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/90 group-hover:text-white">Equipe</span>
             </div>
 
             {temItensSecundarios && (
-              <div className="relative flex flex-col items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
+              <div className="relative flex flex-col items-center gap-0.5">
+                <button
+                  type="button"
                   onClick={() => setIsMaisMenuOpen((prev) => !prev)}
-                  className="text-slate-600 hover:bg-slate-100 h-10 w-10"
+                  className="flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition-colors text-white/90 hover:text-white"
                   aria-expanded={isMaisMenuOpen}
                   aria-label="Mais opções"
                 >
-                  <MoreHorizontal size={24} />
-                </Button>
-                <span className="text-[9px] font-black uppercase text-gray-400">Mais</span>
+                  <MoreHorizontal size={20} className="text-[#e8c266]" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider">Mais</span>
+                </button>
 
                 {isMaisMenuOpen && (
                   <div
-                    className="absolute top-14 right-0 z-[120] w-52 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-1"
+                    className="absolute top-14 right-0 z-[120] w-56 rounded-2xl border border-[#e2e6ef] bg-white p-2 shadow-2xl space-y-1 text-[#071a38]"
                     onMouseLeave={() => setIsMaisMenuOpen(false)}
                   >
                     {meuPerfil?.permissao_financeiro && (
@@ -616,56 +613,58 @@ export function Dashboard() {
                         <button
                           type="button"
                           onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/taxas'); }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#071a38] hover:bg-[#f7f8fb]"
                         >
-                          <Calculator size={16} className="text-amber-500" /> Taxas
+                          <Calculator size={16} className="text-[#b8892d]" /> Taxas
                         </button>
                         <button
                           type="button"
                           onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/despesas'); }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#071a38] hover:bg-[#f7f8fb]"
                         >
-                          <Receipt size={16} className="text-red-500" /> Despesas
+                          <Receipt size={16} className="text-red-600" /> Despesas
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/fechamento'); }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                        >
-                          <Scale size={16} className="text-indigo-600" /> Caixa
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/financeiro'); }}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#071a38] hover:bg-[#f7f8fb]"
+                          >
+                            <Scale size={16} className="text-indigo-700" /> Financeiro
+                          </button>
+                        )}
                       </>
                     )}
                     <button
                       type="button"
                       onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/relatorios'); }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#071a38] hover:bg-[#f7f8fb]"
                     >
-                      <Search size={16} className="text-amber-600" /> Relatórios
+                      <Search size={16} className="text-[#b8892d]" /> Relatórios
                     </button>
                     {(isAdmin || isGestorSeguro) && (
                       <>
-                        <div className="my-1 border-t border-slate-100" />
+                        <div className="my-1 border-t border-[#e2e6ef]" />
                         <button
                           type="button"
                           onClick={() => { setIsMaisMenuOpen(false); navigate('/escola'); }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-purple-700 hover:bg-purple-50"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-purple-800 hover:bg-purple-50"
                         >
                           <School size={16} /> Escola (B2B)
                         </button>
                         <button
                           type="button"
                           onClick={() => { setIsMaisMenuOpen(false); navigate('/corporativo'); }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-[#1e3a8a] hover:bg-blue-50"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#071a38] hover:bg-[#f7f8fb]"
                         >
                           <Building size={16} /> Corporativo (B2B)
                         </button>
                         <button
                           type="button"
                           onClick={() => { setIsMaisMenuOpen(false); navigate('/sistema/permissoes'); }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-[#071a38] hover:bg-[#f7f8fb]"
                         >
-                          <User size={16} className="text-purple-600" /> Equipe
+                          <User size={16} className="text-purple-700" /> Acessos & Permissões
                         </button>
                       </>
                     )}
@@ -675,7 +674,7 @@ export function Dashboard() {
             )}
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <Button
               variant="ghost"
               onClick={async () => {
@@ -687,43 +686,43 @@ export function Dashboard() {
                   window.location.href = "https://institutoserclin.vercel.app";
                 }
               }}
-              className="hidden md:flex items-center gap-2 border border-red-100 bg-red-50 hover:bg-red-100 text-red-600 font-black h-11 px-4 rounded-xl text-[10px] uppercase tracking-wider transition-all"
+              className="hidden md:flex items-center gap-2 border border-red-400/30 bg-red-500/15 hover:bg-red-500/25 text-red-100 font-bold h-10 px-3.5 rounded-xl text-[11px] uppercase tracking-wider transition-all"
             >
-              <LogOut size={15} strokeWidth={3} />
+              <LogOut size={15} strokeWidth={2.5} />
               <span>Sair</span>
             </Button>
 
             <div className="hidden md:flex flex-col items-end mr-1">
-              <span className="text-[12px] font-black text-gray-800 uppercase leading-none">{nomeLogado?.split(' ')[0]}</span>
-              <div className="flex items-center gap-1 mt-1">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div>
-                <span className="text-[9px] text-green-600 font-bold uppercase">Online</span>
+              <span className="text-xs font-bold text-white uppercase leading-none">{nomeLogado?.split(' ')[0]}</span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.7)]"></div>
+                <span className="text-[10px] text-emerald-300 font-bold uppercase tracking-wider">Online</span>
               </div>
             </div>
 
             <Button
               onClick={() => { setEventoSelecionadoId(null); setIsAgendamentoOpen(true); }}
-              className="hidden md:flex bg-[#1e3a8a] hover:bg-black text-white rounded-xl h-11 px-6 shadow-lg items-center gap-2 transition-all active:scale-95"
+              className="hidden md:flex bg-[#d4a84b] hover:bg-[#e8c266] text-[#071a38] rounded-xl h-10 px-5 shadow-lg items-center gap-2 font-extrabold transition-all active:scale-95"
             >
-              <Plus size={20} strokeWidth={3} />
-              <span className="text-[10px] font-black uppercase">AGENDAR</span>
+              <Plus size={18} strokeWidth={3} />
+              <span className="text-xs font-extrabold uppercase tracking-wider">Agendar</span>
             </Button>
 
             {meuPerfil?.permissao_confirmacao_amanha && (
               <div
-                className="flex flex-col items-center gap-1 cursor-pointer group relative"
+                className="flex flex-col items-center gap-0.5 cursor-pointer group relative px-2 py-1 rounded-xl hover:bg-white/10 transition-colors"
                 onClick={() => setIsConfirmacaoAmanhaOpen(true)}
               >
-                <Button variant="ghost" size="icon" className="text-emerald-700 hover:bg-emerald-50 h-10 w-10">
-                  <Send size={24} />
+                <div className="relative">
+                  <Send size={20} className="text-emerald-300 group-hover:text-emerald-200" />
                   {agendamentosAmanha.length > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">
+                    <span className="absolute -top-2 -right-2.5 bg-red-500 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#071a38]">
                       {agendamentosAmanha.length}
                     </span>
                   )}
-                </Button>
-                <span className="text-[9px] font-black uppercase text-gray-400 group-hover:text-emerald-700">
-                  {new Date().getDay() === 5 ? 'Confirmar Segunda' : 'Confirmar Amanhã'}
+                </div>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-200 group-hover:text-white">
+                  {new Date().getDay() === 5 ? 'Confirmar Seg' : 'Confirmar'}
                 </span>
               </div>
             )}
@@ -732,54 +731,57 @@ export function Dashboard() {
               variant="ghost"
               size="icon"
               onClick={() => setIsMenuMobileOpen(true)}
-              className="md:hidden text-[#1e3a8a] h-12 w-12"
+              className="md:hidden text-white hover:bg-white/10 h-11 w-11"
             >
-              <Layout size={32} />
+              <Layout size={28} />
             </Button>
           </div>
         </div>
 
         {isMenuMobileOpen && (
           <div className="md:hidden fixed inset-0 z-[100] bg-black/60 flex justify-end backdrop-blur-sm" onClick={() => setIsMenuMobileOpen(false)}>
-            <div className="w-[85%] max-w-[310px] bg-white h-full shadow-2xl flex flex-col pt-[calc(env(safe-area-inset-top,0px)+16px)] animate-in slide-in-from-right duration-300" onClick={(e) => e.stopPropagation()}>
-              <div className="flex justify-between items-center px-6 pb-6 border-b">
-                <span className="font-black text-[#1e3a8a] uppercase text-lg">Menu SerClin</span>
-                <X size={26} onClick={() => setIsMenuMobileOpen(false)} className="text-gray-400" />
+            <div className="w-[85%] max-w-[310px] bg-white text-[#071a38] h-full shadow-2xl flex flex-col pt-[calc(env(safe-area-inset-top,0px)+16px)] animate-in slide-in-from-right duration-300" onClick={(e) => e.stopPropagation()}>
+              <div className="flex justify-between items-center px-6 pb-5 border-b border-[#e2e6ef] bg-[#071a38] text-white -mt-4 pt-6">
+                <div>
+                  <span className="font-serif font-semibold text-xl block leading-none">Menu SerClin</span>
+                  <span className="text-[10px] text-[#e8c266] font-bold uppercase tracking-widest mt-1 block">Painel Interno</span>
+                </div>
+                <X size={24} onClick={() => setIsMenuMobileOpen(false)} className="text-white/80 hover:text-white cursor-pointer" />
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 space-y-1 flex flex-col">
-                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/pacientes'); setIsMenuMobileOpen(false); }}>
-                  <Users size={20} className="text-blue-700" /> Prontuários
+                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-xs text-[#071a38] hover:bg-[#f7f8fb]" onClick={() => { navigate('/sistema/pacientes'); setIsMenuMobileOpen(false); }}>
+                  <Users size={18} className="text-[#b8892d]" /> Prontuários
                 </Button>
 
-                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px] text-indigo-700 bg-indigo-50/50" onClick={() => { navigate('/sistema/crm'); setIsMenuMobileOpen(false); }}>
-                  <Kanban size={20} className="text-indigo-700" /> CRM
+                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-xs text-[#071a38] hover:bg-[#f7f8fb]" onClick={() => { navigate('/sistema/crm'); setIsMenuMobileOpen(false); }}>
+                  <Kanban size={18} className="text-[#b8892d]" /> CRM
                 </Button>
 
-                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px] text-amber-600 bg-amber-50/50" onClick={() => { navigate('/sistema/contrato'); setIsMenuMobileOpen(false); }}>
-                  <FileCheck size={20} className="text-amber-600" /> Emitir Contrato
+                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-xs text-[#071a38] hover:bg-[#f7f8fb]" onClick={() => { navigate('/sistema/contrato'); setIsMenuMobileOpen(false); }}>
+                  <FileCheck size={18} className="text-[#b8892d]" /> Emitir Contrato
                 </Button>
 
                 {meuPerfil?.permissao_financeiro && (
-                  <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/repasses'); setIsMenuMobileOpen(false); }}>
-                    <HandCoins size={20} className="text-blue-600" /> Repasses
+                  <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-xs text-[#071a38] hover:bg-[#f7f8fb]" onClick={() => { navigate('/sistema/repasses'); setIsMenuMobileOpen(false); }}>
+                    <HandCoins size={18} className="text-[#b8892d]" /> Repasses
                   </Button>
                 )}
 
-                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/encaminhamentos'); setIsMenuMobileOpen(false); }}>
-                  <GraduationCap size={20} className="text-emerald-600" /> Encaminhamentos
+                <Button variant="ghost" className="justify-start gap-4 h-12 font-bold uppercase text-xs text-[#071a38] hover:bg-[#f7f8fb]" onClick={() => { navigate('/sistema/equipe'); setIsMenuMobileOpen(false); }}>
+                  <FileText size={18} className="text-[#b8892d]" /> Gestão de Equipe
                 </Button>
 
                 {meuPerfil?.permissao_confirmacao_amanha && (
                   <Button
                     variant="ghost"
-                    className="w-full justify-start gap-4 text-emerald-700 h-12 rounded-xl font-bold uppercase text-[11px] bg-emerald-50/50"
+                    className="w-full justify-start gap-4 text-emerald-800 h-12 rounded-xl font-bold uppercase text-xs bg-emerald-50"
                     onClick={() => { setIsMenuMobileOpen(false); setIsConfirmacaoAmanhaOpen(true); }}
                   >
                     <Send size={18} />
                     {new Date().getDay() === 5 ? 'Confirmar Segunda' : 'Confirmar Amanhã'}
                     {agendamentosAmanha.length > 0 && (
-                      <span className="ml-auto bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px]">
+                      <span className="ml-auto bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">
                         {agendamentosAmanha.length}
                       </span>
                     )}
@@ -788,36 +790,38 @@ export function Dashboard() {
 
                 {temItensSecundarios && (
                   <details className="pt-2">
-                    <summary className="cursor-pointer list-none px-4 py-2.5 text-[11px] font-bold uppercase text-slate-500">
+                    <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-bold uppercase text-[#475569]">
                       Mais opções
                     </summary>
                     <div className="space-y-1 pl-2">
                       {meuPerfil?.permissao_financeiro && (
                         <>
-                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/taxas'); setIsMenuMobileOpen(false); }}>
-                            <Calculator size={18} className="text-amber-500" /> Taxas
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-[#071a38]" onClick={() => { navigate('/sistema/taxas'); setIsMenuMobileOpen(false); }}>
+                            <Calculator size={18} className="text-[#b8892d]" /> Taxas
                           </Button>
-                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/despesas'); setIsMenuMobileOpen(false); }}>
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-[#071a38]" onClick={() => { navigate('/sistema/despesas'); setIsMenuMobileOpen(false); }}>
                             <Receipt size={18} className="text-red-600" /> Despesas
                           </Button>
-                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/fechamento'); setIsMenuMobileOpen(false); }}>
-                            <Scale size={18} className="text-indigo-600" /> Caixa
-                          </Button>
+                          {isAdmin && (
+                            <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-[#071a38]" onClick={() => { navigate('/sistema/financeiro'); setIsMenuMobileOpen(false); }}>
+                              <Scale size={18} className="text-indigo-700" /> Financeiro
+                            </Button>
+                          )}
                         </>
                       )}
-                      <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/relatorios'); setIsMenuMobileOpen(false); }}>
-                        <Search size={18} className="text-amber-600" /> Relatórios
+                      <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-[#071a38]" onClick={() => { navigate('/sistema/relatorios'); setIsMenuMobileOpen(false); }}>
+                        <Search size={18} className="text-[#b8892d]" /> Relatórios
                       </Button>
                       {(isAdmin || isGestorSeguro) && (
                         <>
-                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/escola'); setIsMenuMobileOpen(false); }}>
-                            <School size={18} className="text-purple-600" /> Escola (B2B)
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-purple-800" onClick={() => { navigate('/escola'); setIsMenuMobileOpen(false); }}>
+                            <School size={18} className="text-purple-700" /> Escola (B2B)
                           </Button>
-                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/corporativo'); setIsMenuMobileOpen(false); }}>
-                            <Building size={18} className="text-[#1e3a8a]" /> Corporativo (B2B)
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-[#071a38]" onClick={() => { navigate('/corporativo'); setIsMenuMobileOpen(false); }}>
+                            <Building size={18} className="text-[#071a38]" /> Corporativo (B2B)
                           </Button>
-                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-[11px]" onClick={() => { navigate('/sistema/usuarios'); setIsMenuMobileOpen(false); }}>
-                            <User size={18} className="text-purple-600" /> Gerenciar Acesso
+                          <Button variant="ghost" className="w-full justify-start gap-4 h-11 font-bold uppercase text-xs text-[#071a38]" onClick={() => { navigate('/sistema/usuarios'); setIsMenuMobileOpen(false); }}>
+                            <User size={18} className="text-purple-700" /> Gerenciar Acesso
                           </Button>
                         </>
                       )}
@@ -825,10 +829,10 @@ export function Dashboard() {
                   </details>
                 )}
 
-                <div className="mt-auto border-t pt-4">
+                <div className="mt-auto border-t border-[#e2e6ef] pt-4">
                   <Button
                     variant="ghost"
-                    className="w-full justify-start gap-4 h-12 font-bold uppercase text-[11px] text-red-500"
+                    className="w-full justify-start gap-4 h-12 font-bold uppercase text-xs text-red-600 hover:bg-red-50"
                     onClick={async () => {
                       try {
                         await supabase.auth.signOut();
@@ -839,7 +843,7 @@ export function Dashboard() {
                       }
                     }}
                   >
-                    <LogOut size={20} /> Sair do Sistema
+                    <LogOut size={18} /> Sair do Sistema
                   </Button>
                 </div>
               </div>
@@ -852,16 +856,16 @@ export function Dashboard() {
         {isGestorSeguro && (
           <div className="mb-3 flex justify-end z-10 shrink-0">
             <Select value={filtroProfissional} onValueChange={setFiltroProfissional}>
-              <SelectTrigger className="bg-white border border-gray-100 text-[#1e3a8a] font-black h-11 text-xs rounded-2xl px-4 shadow-sm w-full md:w-[250px]">
-                <div className="flex items-center gap-2 uppercase tracking-widest">
-                  <Filter size={16} className="text-emerald-500" />
+              <SelectTrigger className="bg-white border border-[#d6dce8] text-[#071a38] font-bold h-11 text-xs rounded-xl px-4 shadow-sm w-full md:w-[270px]">
+                <div className="flex items-center gap-2 uppercase tracking-wider">
+                  <Filter size={15} className="text-[#b8892d]" />
                   <SelectValue placeholder="Filtrar Agenda" />
                 </div>
               </SelectTrigger>
               <SelectContent className="z-[100]">
-                <SelectItem value="geral" className="font-black uppercase text-xs text-blue-700">Visão Geral (Todos)</SelectItem>
+                <SelectItem value="geral" className="font-bold uppercase text-xs text-[#071a38]">Visão Geral (Todos)</SelectItem>
                 {equipe.map((p: any, index: number) => (
-                  <SelectItem key={p.id || index} value={p.nome} className="font-bold uppercase text-xs text-gray-600">
+                  <SelectItem key={p.id || index} value={p.nome} className="font-semibold uppercase text-xs text-[#334155]">
                     {p.nome}
                   </SelectItem>
                 ))}
@@ -870,7 +874,7 @@ export function Dashboard() {
           </div>
         )}
 
-        <Card className="flex-1 border-none shadow-sm bg-white rounded-[2rem] overflow-hidden flex flex-col">
+        <Card className="flex-1 border border-[#e2e6ef] shadow-sm bg-white rounded-3xl overflow-hidden flex flex-col">
           <CardContent className="p-0 flex-1 min-h-[500px]">
             <Calendar
               style={{ height: '100%', minHeight: '65vh' }}

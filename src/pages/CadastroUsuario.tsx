@@ -81,27 +81,33 @@ export function CadastroUsuario() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8 text-left font-sans pb-10">
-      <div className="max-w-2xl mx-auto">
-        
-        {/* 🌟 CORRIGIDO: Agora volta perfeitamente para a listagem de profissionais sem ir para a Home */}
-        <button
-          onClick={() => navigate("/sistema/usuarios")}
-          className="flex items-center text-sm text-gray-500 hover:text-blue-600 mb-6 transition-colors font-black uppercase tracking-widest pt-[calc(env(safe-area-inset-top,0px)+10px)]"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Voltar para Profissionais
-        </button>
+    <div className="min-h-screen bg-[#f7f8fb] text-[#071a38] text-left font-sans pb-16">
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 shadow-md sticky top-0 z-40 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-4 px-4 md:px-8">
+        <div className="max-w-2xl mx-auto flex items-center gap-3">
+          <button
+            onClick={() => navigate("/sistema/usuarios")}
+            className="flex items-center gap-1.5 text-xs text-white/85 hover:text-white hover:bg-white/10 px-3 py-2 rounded-xl transition-colors font-bold uppercase tracking-wider"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Voltar
+          </button>
+          <div>
+            <h1 className="font-serif text-2xl font-semibold text-white leading-none">Novo Profissional</h1>
+            <p className="text-[10px] text-[#e8c266] font-bold uppercase mt-1 tracking-[0.18em]">SerClin ID Management</p>
+          </div>
+        </div>
+      </header>
 
-        <div className="bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 overflow-hidden">
-          <div className="p-8 border-b border-gray-100 bg-gray-50/50">
+      <div className="max-w-2xl mx-auto px-4 md:px-8 pt-6">
+        <div className="bg-white rounded-3xl shadow-sm border border-[#e2e6ef] overflow-hidden">
+          <div className="p-6 border-b border-[#e2e6ef] bg-[#f8fafc]">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-blue-600 text-white rounded-2xl shadow-lg">
-                <UserPlus size={28} />
+              <div className="p-3 bg-[#071a38] text-[#e8c266] rounded-2xl shadow-md">
+                <UserPlus size={24} />
               </div>
               <div className="text-left">
-                <h1 className="text-2xl font-black text-gray-900 uppercase tracking-tighter leading-none">Novo Profissional</h1>
-                <p className="text-[11px] text-gray-400 font-bold uppercase mt-1 tracking-wider font-mono">SerClin ID Management</p>
+                <h2 className="text-base font-extrabold text-[#071a38] uppercase tracking-wide leading-none">Pré-cadastro na Equipe</h2>
+                <p className="text-xs text-[#475569] font-medium mt-1">Defina nome, e-mail, perfil e cor da agenda</p>
               </div>
             </div>
           </div>
@@ -110,13 +116,13 @@ export function CadastroUsuario() {
             <form onSubmit={handleCadastro} className="space-y-6">
               
               <div className="space-y-1">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                  <User size={14} className="text-blue-600" /> Nome Completo
+                <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider flex items-center gap-2">
+                  <User size={14} className="text-[#b8892d]" /> Nome Completo
                 </label>
                 <input
                   type="text"
                   placeholder="Ex: Dra. Helenara Chaves"
-                  className="flex h-12 w-full rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-2 text-sm font-bold uppercase focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                  className="flex h-12 w-full rounded-xl border border-[#d6dce8] bg-white px-4 py-2 text-sm font-semibold text-[#071a38] uppercase focus:ring-2 focus:ring-[#071a38] outline-none transition-all"
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   required

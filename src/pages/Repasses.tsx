@@ -113,75 +113,82 @@ export function Repasses() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-700 text-left">
-      
-      {/* HEADER E FILTROS */}
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="sm" onClick={() => navigate('/sistema')} className="rounded-full border-gray-200 hover:bg-gray-100">
-            <ArrowLeft size={16} className="mr-1" /> Voltar
-          </Button>
-          <div>
-            <h1 className="text-2xl font-black text-[#1e3a8a] uppercase flex items-center gap-3">
-              <Calculator className="text-blue-600" size={28} /> Fechamento de Caixa
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <div className="flex bg-gray-100 p-1 rounded-lg mr-2 border border-gray-200">
-            <Button onClick={exportarPDF} variant="ghost" size="sm" className="text-red-600 hover:bg-white font-bold gap-1"><FileText size={16} /> PDF</Button>
-            <Button onClick={exportarCSV} variant="ghost" size="sm" className="text-emerald-600 hover:bg-white font-bold gap-1"><FileSpreadsheet size={16} /> EXCEL</Button>
+    <div className="min-h-screen bg-[#f7f8fb] text-[#071a38] font-sans text-left pb-16">
+      {/* HEADER UNIFICADO */}
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 shadow-md sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/sistema')} className="rounded-xl text-white/85 hover:text-white hover:bg-white/10">
+              <ArrowLeft size={18} className="mr-1" /> Voltar
+            </Button>
+            <div>
+              <h1 className="font-serif text-2xl md:text-3xl font-semibold text-white flex items-center gap-2.5 leading-none">
+                <Calculator className="text-[#e8c266]" size={24} /> Repasses e Comissões
+              </h1>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e8c266] mt-1">
+                Instituto SerClin • Gestão Financeira
+              </p>
+            </div>
           </div>
 
-          <Select value={profissionalSelecionado} onValueChange={setProfissionalSelecionado}>
-            <SelectTrigger className="w-44 bg-white font-bold border-blue-100"><SelectValue placeholder="Profissional" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos Profissionais</SelectItem>
-              {equipe.map(p => <SelectItem key={p.id} value={p.nome}>{p.nome}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex bg-white/10 p-1 rounded-xl border border-white/20">
+              <Button onClick={exportarPDF} variant="ghost" size="sm" className="text-red-200 hover:bg-white/15 hover:text-white font-bold gap-1 h-8"><FileText size={15} /> PDF</Button>
+              <Button onClick={exportarCSV} variant="ghost" size="sm" className="text-emerald-200 hover:bg-white/15 hover:text-white font-bold gap-1 h-8"><FileSpreadsheet size={15} /> EXCEL</Button>
+            </div>
 
-          <Select value={filtroMes} onValueChange={setFiltroMes}>
-            <SelectTrigger className="w-32 bg-white font-bold"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {meses.map((m, i) => <SelectItem key={i} value={i.toString()}>{m}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          
-          <Select value={filtroAno} onValueChange={setFiltroAno}>
-            <SelectTrigger className="w-24 bg-white font-bold"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="2025">2025</SelectItem>
-              <SelectItem value="2026">2026</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select value={profissionalSelecionado} onValueChange={setProfissionalSelecionado}>
+              <SelectTrigger className="w-44 bg-white text-[#071a38] font-bold border-white/20 h-10 rounded-xl"><SelectValue placeholder="Profissional" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos Profissionais</SelectItem>
+                {equipe.map(p => <SelectItem key={p.id} value={p.nome}>{p.nome}</SelectItem>)}
+              </SelectContent>
+            </Select>
+
+            <Select value={filtroMes} onValueChange={setFiltroMes}>
+              <SelectTrigger className="w-32 bg-white text-[#071a38] font-bold border-white/20 h-10 rounded-xl"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {meses.map((m, i) => <SelectItem key={i} value={i.toString()}>{m}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            
+            <Select value={filtroAno} onValueChange={setFiltroAno}>
+              <SelectTrigger className="w-24 bg-white text-[#071a38] font-bold border-white/20 h-10 rounded-xl"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="2025">2025</SelectItem>
+                <SelectItem value="2026">2026</SelectItem>
+                <SelectItem value="2027">2027</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </header>
 
+      <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
+
       {/* CARDS DE RESUMO RÁPIDO */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-blue-600 text-white shadow-xl border-none relative overflow-hidden">
-          <CardHeader className="pb-2"><CardTitle className="text-[10px] uppercase opacity-80 font-black">Faturamento Bruto</CardTitle></CardHeader>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <Card className="bg-[#071a38] text-white shadow-lg border border-[#d4a84b]/30 relative overflow-hidden rounded-3xl">
+          <CardHeader className="pb-2"><CardTitle className="text-[11px] uppercase text-[#e8c266] font-bold tracking-wider">Faturamento Bruto</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-3xl font-black">R$ {(totalClinica + totalPagamentos).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <TrendingUp size={48} className="absolute right-[-10px] bottom-[-10px] opacity-10" />
+            <p className="text-3xl font-extrabold text-white">R$ {(totalClinica + totalPagamentos).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <TrendingUp size={48} className="absolute right-2 bottom-2 text-[#d4a84b]/20" />
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-emerald-100 shadow-sm border-l-4 border-l-emerald-500">
-          <CardHeader className="pb-2"><CardTitle className="text-[10px] uppercase text-emerald-600 font-black">Lucro Líquido Clínica</CardTitle></CardHeader>
+        <Card className="bg-white border border-[#e2e6ef] shadow-sm border-l-4 border-l-emerald-600 rounded-3xl relative overflow-hidden">
+          <CardHeader className="pb-2"><CardTitle className="text-[11px] uppercase text-emerald-700 font-bold tracking-wider">Lucro Líquido Clínica</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-3xl font-black text-emerald-600">R$ {totalClinica.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <Building2 size={40} className="absolute right-4 bottom-4 text-emerald-50" />
+            <p className="text-3xl font-extrabold text-emerald-700">R$ {totalClinica.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <Building2 size={40} className="absolute right-4 bottom-4 text-emerald-100" />
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-blue-100 shadow-sm border-l-4 border-l-blue-500">
-          <CardHeader className="pb-2"><CardTitle className="text-[10px] uppercase text-blue-600 font-black">Total a Repassar</CardTitle></CardHeader>
+        <Card className="bg-white border border-[#e2e6ef] shadow-sm border-l-4 border-l-[#b8892d] rounded-3xl relative overflow-hidden">
+          <CardHeader className="pb-2"><CardTitle className="text-[11px] uppercase text-[#946b1a] font-bold tracking-wider">Total a Repassar</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-3xl font-black text-blue-600">R$ {totalPagamentos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <UserCircle size={40} className="absolute right-4 bottom-4 text-blue-50" />
+            <p className="text-3xl font-extrabold text-[#071a38]">R$ {totalPagamentos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <UserCircle size={40} className="absolute right-4 bottom-4 text-amber-100" />
           </CardContent>
         </Card>
       </div>
@@ -239,10 +246,11 @@ export function Repasses() {
                 </div>
               ))
             ) : (
-              <div className="text-center py-10 text-gray-400 text-xs font-bold uppercase">Nenhum registro encontrado.</div>
+              <div className="text-center py-10 text-[#475569] text-xs font-bold uppercase">Nenhum registro encontrado.</div>
             )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

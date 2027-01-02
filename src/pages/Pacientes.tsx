@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import Cropper from "react-easy-crop";
 import { 
   User, Plus, Search, FileText, Trash2, Edit, X, Save, ArrowLeft, 
-  Camera, ImageIcon, Check, ZoomIn, MessageCircle, Cake, AlertTriangle, ShieldAlert, MapPin, ClipboardList
+  Camera, ImageIcon, Check, ZoomIn, MessageCircle, Cake, AlertTriangle, ShieldAlert, MapPin, ClipboardList, LayoutGrid, List
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,8 @@ export function Pacientes() {
   const [pacientes, setPacientes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [busca, setBusca] = useState("");
+  const [modoVisualizacao, setModoVisualizacao] = useState<"lista" | "cards">("lista");
+  const [filtroRapido, setFiltroRapido] = useState<"todos" | "ausentes" | "aniversariantes">("todos");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [meuPerfil, setMeuPerfil] = useState<any>(null);
   
@@ -212,29 +214,66 @@ export function Pacientes() {
   const inputClass = "flex w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-600 font-medium transition-all";
 
   return (
-    <div className="bg-gray-50 min-h-screen font-sans text-left text-gray-800">
+    <div className="bg-[#f7f8fb] min-h-screen font-sans text-left text-[#071a38]">
       
       {/* HEADER */}
-      <header className="bg-white border-b px-4 md:px-10 shadow-sm sticky top-0 z-40 flex flex-col justify-center min-h-[calc(70px+var(--safe-top))] pt-[calc(var(--safe-top)+12px)]">
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 px-4 md:px-10 shadow-md sticky top-0 z-40 flex flex-col justify-center min-h-[calc(76px+var(--safe-top))] pt-[calc(var(--safe-top)+12px)]">
         <div className="max-w-7xl mx-auto w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" onClick={() => navigate("/sistema")} className="p-2 -ml-2 text-gray-400 hover:bg-transparent">
-              <ArrowLeft size={24} />
+            <Button variant="ghost" onClick={() => navigate("/sistema")} className="p-2 -ml-2 text-white/85 hover:text-white hover:bg-white/10 rounded-xl">
+              <ArrowLeft size={22} />
             </Button>
             <div>
-              <h1 className="text-2xl md:text-3xl font-black text-gray-800 uppercase tracking-tighter leading-none">Pacientes</h1>
-              <p className="text-[9px] md:text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Gestão SerClin</p>
+              <div className="flex items-center gap-2.5">
+                <h1 className="font-serif text-2xl md:text-3xl font-semibold text-white tracking-tight leading-none">Pacientes</h1>
+                <span className="rounded-full bg-[#d4a84b]/20 border border-[#d4a84b]/50 px-2.5 py-0.5 text-xs font-extrabold text-[#e8c266] tabular-nums">
+                  {pacientes.length}
+                </span>
+              </div>
+              <p className="text-[10px] text-[#e8c266] font-bold uppercase tracking-[0.18em] mt-1">Gestão SerClin</p>
             </div>
           </div>
 
-          <div className="flex gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-              <Input placeholder="Buscar..." className="bg-gray-50 border-none h-10 pl-9 text-xs rounded-xl" value={busca} onChange={e => setBusca(e.target.value)} />
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <div className="relative flex-1 md:w-72">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Buscar por nome, CPF ou nº prontuário..."
+                className="bg-white border border-white/20 text-[#071a38] placeholder:text-slate-500 h-10 pl-9 text-xs font-medium rounded-xl"
+                value={busca}
+                onChange={e => setBusca(e.target.value)}
+              />
+            </div>
+
+            <div className="hidden sm:flex items-center rounded-xl border border-white/20 bg-white/10 p-1">
+              <button
+                type="button"
+                onClick={() => setModoVisualizacao("lista")}
+                title="Visualização em lista compacta"
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-bold uppercase transition-all ${
+                  modoVisualizacao === "lista"
+                    ? "bg-[#d4a84b] text-[#071a38] shadow-sm"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                <List size={14} /> Lista
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoVisualizacao("cards")}
+                title="Visualização em cards"
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-bold uppercase transition-all ${
+                  modoVisualizacao === "cards"
+                    ? "bg-[#d4a84b] text-[#071a38] shadow-sm"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                <LayoutGrid size={14} /> Cards
+              </button>
             </div>
             
             {(isAdmin || isSecretaria || meuPerfil?.permissao_agendar) && (
-              <Button onClick={() => setIsModalOpen(true)} className="bg-blue-600 font-black uppercase text-[10px] h-10 px-5 rounded-xl shadow-md">
+              <Button onClick={() => setIsModalOpen(true)} className="bg-[#d4a84b] hover:bg-[#e8c266] text-[#071a38] font-extrabold uppercase text-xs h-10 px-5 rounded-xl shadow-md">
                 <Plus size={16} className="mr-1"/> Novo
               </Button>
             )}
@@ -242,85 +281,281 @@ export function Pacientes() {
         </div>
       </header>
 
-      <main className="p-4 md:p-10 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-          {pacientes.filter(p => p.nome.toLowerCase().includes(busca.toLowerCase()) || p.cpf?.includes(busca)).map((p) => {
-             const diasAusente = p.ultimaConsulta ? differenceInDays(new Date(), p.ultimaConsulta) : null;
-             const eAniversariante = p.data_nascimento && isSameDay(new Date(), parseISO(p.data_nascimento));
+      <main className="p-4 md:px-10 md:py-6 max-w-7xl mx-auto space-y-4">
+        {(() => {
+          const termo = busca.trim().toLowerCase().replace(/^#/, "");
+          const filtrados = pacientes.filter((p) => {
+            const matchBusca =
+              !termo ||
+              p.nome?.toLowerCase().includes(termo) ||
+              p.cpf?.includes(termo) ||
+              String(p.id).includes(termo);
+            if (!matchBusca) return false;
+            if (filtroRapido === "ausentes") {
+              const dias = p.ultimaConsulta ? differenceInDays(new Date(), p.ultimaConsulta) : null;
+              return dias !== null && dias >= 90;
+            }
+            if (filtroRapido === "aniversariantes") {
+              return Boolean(p.data_nascimento && isSameDay(new Date(), parseISO(p.data_nascimento)));
+            }
+            return true;
+          });
 
-             return (
-              <Card key={p.id} className="border-none shadow-sm bg-white overflow-hidden rounded-[2rem] hover:shadow-md transition-all border border-gray-100">
-                <CardContent className="p-6 md:p-8">
-                  <div className="flex gap-4 items-start mb-6">
-                    <div className="w-16 h-16 md:w-20 md:h-20 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 text-xl md:text-2xl font-black uppercase shrink-0 overflow-hidden border-2 border-white shadow-sm">
-                      {p.foto_url ? <img src={p.foto_url} className="w-full h-full object-cover" alt={p.nome} /> : p.nome.charAt(0)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-black text-gray-800 uppercase text-md md:text-lg leading-tight truncate mb-1">{p.nome}</h3>
-                      <div className="flex flex-wrap gap-1.5 mb-3">
-                          {eAniversariante && <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded uppercase flex items-center gap-1"><Cake size={10}/> Níver!</span>}
-                      </div>
-                      
-                      {p.telefone && (
-                        <button onClick={() => abrirWhatsApp(p.telefone, p.nome)} className="flex items-center gap-2 bg-green-50 text-green-700 px-3 py-1.5 rounded-full text-[10px] font-black border border-green-100 hover:bg-green-600 hover:text-white transition-all">
-                          <MessageCircle size={12} className="fill-current" /> {p.telefone}
-                        </button>
-                      )}
-                    </div>
-                  </div>
+          const abrirEdicao = (p: any) => {
+            setForm({
+              id: p.id,
+              nome: p.nome || "",
+              cpf: p.cpf || "",
+              data_nascimento: p.data_nascimento || "",
+              genero: p.genero || "Feminino",
+              endereco: p.endereco || "",
+              telefone: p.telefone || "",
+              foto_url: p.foto_url || "",
+              responsavel_nome: p.responsavel_nome || "",
+              responsavel_cpf: p.responsavel_cpf || "",
+              anamnese: p.anamnese || "",
+              observacoes: p.observacoes || "",
+            });
+            setPreviewUrl(p.foto_url);
+            setIsModalOpen(true);
+          };
 
-                  {diasAusente !== null && diasAusente >= 90 && (
-                     <div className="mb-4 bg-amber-50 border border-amber-100 p-3 rounded-xl flex items-center justify-between text-amber-700">
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle size={16} />
-                          <span className="text-[9px] font-black uppercase">Ausente {diasAusente} dias</span>
+          return (
+            <>
+              {/* Barra de filtros rápidos e contagem */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: "todos", label: "Todos" },
+                    { id: "ausentes", label: "Ausentes (+90 dias)" },
+                    { id: "aniversariantes", label: "Aniversariantes hoje" },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setFiltroRapido(f.id as any)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                        filtroRapido === f.id
+                          ? "bg-[#071a38] text-white shadow-sm"
+                          : "bg-white border border-[#d6dce8] text-[#334155] hover:border-[#071a38] hover:text-[#071a38]"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs font-semibold text-[#475569]">
+                  Exibindo <strong className="text-[#071a38]">{filtrados.length}</strong> de{" "}
+                  <strong className="text-[#071a38]">{pacientes.length}</strong> pacientes
+                </p>
+              </div>
+
+              {modoVisualizacao === "lista" ? (
+                <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm divide-y divide-gray-100">
+                  {filtrados.map((p) => {
+                    const diasAusente = p.ultimaConsulta
+                      ? differenceInDays(new Date(), p.ultimaConsulta)
+                      : null;
+                    const eAniversariante =
+                      p.data_nascimento && isSameDay(new Date(), parseISO(p.data_nascimento));
+
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 md:px-5 hover:bg-blue-50/35 transition-colors"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div className="w-11 h-11 bg-blue-50 rounded-xl flex items-center justify-center text-blue-700 text-base font-black uppercase shrink-0 overflow-hidden border border-blue-100">
+                            {p.foto_url ? (
+                              <img src={p.foto_url} className="w-full h-full object-cover" alt={p.nome} />
+                            ) : (
+                              p.nome.charAt(0)
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-600 tabular-nums">
+                                #{p.id}
+                              </span>
+                              <h3 className="font-bold text-gray-800 uppercase text-sm md:text-[15px] leading-snug truncate">
+                                {p.nome}
+                              </h3>
+                              {eAniversariante && (
+                                <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full uppercase inline-flex items-center gap-1">
+                                  <Cake size={10} /> Níver!
+                                </span>
+                              )}
+                              {diasAusente !== null && diasAusente >= 90 && (
+                                <span className="text-[9px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full uppercase inline-flex items-center gap-1">
+                                  <AlertTriangle size={10} /> Ausente {diasAusente}d
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              {p.telefone && (
+                                <button
+                                  type="button"
+                                  onClick={() => abrirWhatsApp(p.telefone, p.nome)}
+                                  className="inline-flex items-center gap-1.5 bg-green-50 text-green-700 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-green-100 hover:bg-green-600 hover:text-white transition-all"
+                                >
+                                  <MessageCircle size={11} className="fill-current" /> {p.telefone}
+                                </button>
+                              )}
+                              {p.cpf && (
+                                <span className="text-[11px] font-medium text-gray-400">
+                                  CPF: {p.cpf}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <button className="text-[9px] font-black uppercase underline" onClick={() => abrirWhatsApp(p.telefone, p.nome)}>Chamar</button>
-                     </div>
-                  )}
 
-                  <div className="flex gap-2 pt-4 border-t border-gray-50">
-                    <Button variant="outline" className="flex-1 h-11 rounded-xl font-black uppercase text-[10px] border-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white transition-all shadow-sm" onClick={() => navigate(`/sistema/pacientes/${p.id}`)}>
-                      <FileText size={16} className="mr-1.5"/> Prontuário
-                    </Button>
+                        <div className="flex items-center gap-1.5 shrink-0 sm:pl-3">
+                          <Button
+                            variant="outline"
+                            className="flex-1 sm:flex-none h-9 px-4 rounded-xl font-black uppercase text-[10px] border-blue-200 text-blue-700 hover:bg-blue-600 hover:text-white transition-all"
+                            onClick={() => navigate(`/sistema/pacientes/${p.id}`)}
+                          >
+                            <FileText size={14} className="mr-1.5" /> Prontuário
+                          </Button>
 
-                    {/* EDIÇÃO DE REGISTRO */}
-                    {(isAdmin || isSecretaria || meuPerfil?.permissao_excluir) && (
-                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl text-gray-300 hover:text-blue-600 hover:bg-blue-50" onClick={() => { 
-                        setForm({ 
-                          id: p.id, 
-                          nome: p.nome || "", 
-                          cpf: p.cpf || "", 
-                          data_nascimento: p.data_nascimento || "", 
-                          genero: p.genero || "Feminino", 
-                          endereco: p.endereco || "", 
-                          telefone: p.telefone || "", 
-                          foto_url: p.foto_url || "", 
-                          responsavel_nome: p.responsavel_nome || "", 
-                          responsavel_cpf: p.responsavel_cpf || "", 
-                          anamnese: p.anamnese || "", 
-                          observacoes: p.observacoes || "" 
-                        }); 
-                        setPreviewUrl(p.foto_url); 
-                        setIsModalOpen(true); 
-                      }}>
-                        <Edit size={18}/>
-                      </Button>
-                    )}
+                          {(isAdmin || isSecretaria || meuPerfil?.permissao_excluir) && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-9 w-9 rounded-xl text-gray-400 hover:text-blue-600 hover:bg-blue-50"
+                              onClick={() => abrirEdicao(p)}
+                              title="Editar cadastro"
+                            >
+                              <Edit size={16} />
+                            </Button>
+                          )}
 
-                    {/* 🗑️ BOTÃO DE EXCLUSÃO CRÍTICA ADICIONADO COM SEGURANÇA */}
-                    {(isAdmin || meuPerfil?.permissao_excluir) && (
-                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors" onClick={() => handleExcluirPaciente(p.id, p.nome)}>
-                        <Trash2 size={18}/>
-                      </Button>
-                    )}
-                    
-                  </div>
-                </CardContent>
-              </Card>
-             )
-          })}
-        </div>
+                          {(isAdmin || meuPerfil?.permissao_excluir) && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-9 w-9 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                              onClick={() => handleExcluirPaciente(p.id, p.nome)}
+                              title="Excluir paciente"
+                            >
+                              <Trash2 size={16} />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filtrados.map((p) => {
+                    const diasAusente = p.ultimaConsulta
+                      ? differenceInDays(new Date(), p.ultimaConsulta)
+                      : null;
+                    const eAniversariante =
+                      p.data_nascimento && isSameDay(new Date(), parseISO(p.data_nascimento));
+
+                    return (
+                      <Card
+                        key={p.id}
+                        className="shadow-sm bg-white overflow-hidden rounded-2xl hover:shadow-md transition-all border border-gray-100"
+                      >
+                        <CardContent className="p-5">
+                          <div className="flex gap-3.5 items-start mb-4">
+                            <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 text-lg font-black uppercase shrink-0 overflow-hidden border border-blue-100">
+                              {p.foto_url ? (
+                                <img src={p.foto_url} className="w-full h-full object-cover" alt={p.nome} />
+                              ) : (
+                                p.nome.charAt(0)
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-slate-600 tabular-nums">
+                                  #{p.id}
+                                </span>
+                                {eAniversariante && (
+                                  <span className="text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded uppercase flex items-center gap-1">
+                                    <Cake size={10} /> Níver!
+                                  </span>
+                                )}
+                              </div>
+                              <h3 className="font-bold text-gray-800 uppercase text-sm leading-snug truncate mb-2">
+                                {p.nome}
+                              </h3>
+                              {p.telefone && (
+                                <button
+                                  type="button"
+                                  onClick={() => abrirWhatsApp(p.telefone, p.nome)}
+                                  className="inline-flex items-center gap-1.5 bg-green-50 text-green-700 px-2.5 py-1 rounded-full text-[10px] font-black border border-green-100 hover:bg-green-600 hover:text-white transition-all"
+                                >
+                                  <MessageCircle size={11} className="fill-current" /> {p.telefone}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {diasAusente !== null && diasAusente >= 90 && (
+                            <div className="mb-3 bg-amber-50 border border-amber-100 px-3 py-2 rounded-xl flex items-center justify-between text-amber-700">
+                              <div className="flex items-center gap-2">
+                                <AlertTriangle size={14} />
+                                <span className="text-[9px] font-black uppercase">
+                                  Ausente {diasAusente} dias
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="text-[9px] font-black uppercase underline"
+                                onClick={() => abrirWhatsApp(p.telefone, p.nome)}
+                              >
+                                Chamar
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="flex gap-2 pt-3 border-t border-gray-100">
+                            <Button
+                              variant="outline"
+                              className="flex-1 h-9 rounded-xl font-black uppercase text-[10px] border-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white transition-all"
+                              onClick={() => navigate(`/sistema/pacientes/${p.id}`)}
+                            >
+                              <FileText size={14} className="mr-1.5" /> Prontuário
+                            </Button>
+
+                            {(isAdmin || isSecretaria || meuPerfil?.permissao_excluir) && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-9 w-9 rounded-xl text-gray-400 hover:text-blue-600 hover:bg-blue-50"
+                                onClick={() => abrirEdicao(p)}
+                              >
+                                <Edit size={16} />
+                              </Button>
+                            )}
+
+                            {(isAdmin || meuPerfil?.permissao_excluir) && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-9 w-9 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                onClick={() => handleExcluirPaciente(p.id, p.nome)}
+                              >
+                                <Trash2 size={16} />
+                              </Button>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </main>
 
       {/* MODAL ADAPTADO PARA MOBILE TELA CHEIA */}

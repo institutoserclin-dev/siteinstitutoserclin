@@ -166,34 +166,36 @@ export function Permissoes() {
   const inputClass = "flex h-11 w-full rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-black text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all";
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 md:p-8 text-left font-sans pb-24">
-      <div className="max-w-6xl mx-auto space-y-6">
-        
-        <header className="pt-[calc(env(safe-area-inset-top,0px)+12px)]">
-          <button
-            onClick={() => navigate("/sistema")}
-            className="flex items-center text-[11px] text-gray-500 hover:text-blue-600 mb-2 font-black uppercase tracking-widest transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" /> Voltar ao Painel
-          </button>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-gray-900 uppercase tracking-tighter flex items-center gap-3">
-                <Shield className="text-emerald-600" size={32} /> Central Unificada de Gestão
-              </h1>
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mt-1">Controle total de acessos, dias de atendimento e expediente</p>
-            </div>
-            <Button 
-              onClick={() => navigate("/sistema/usuarios/novo")}
-              className="w-full md:w-auto bg-blue-600 hover:bg-black text-white font-black rounded-xl px-6 h-12 shadow-lg transition-all uppercase text-xs"
+    <div className="min-h-screen bg-[#f7f8fb] text-[#071a38] text-left font-sans pb-24">
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 shadow-md sticky top-0 z-40 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-4 px-4 md:px-8">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/sistema")}
+              className="flex items-center gap-1.5 text-xs text-white/85 hover:text-white hover:bg-white/10 px-3 py-2 rounded-xl font-bold uppercase tracking-wider transition-colors"
             >
-              Novo Profissional
-            </Button>
+              <ArrowLeft className="w-4 h-4" /> Voltar
+            </button>
+            <div>
+              <h1 className="font-serif text-2xl md:text-3xl font-semibold text-white flex items-center gap-2.5 leading-none">
+                <Shield className="text-[#e8c266]" size={26} /> Central Unificada de Gestão
+              </h1>
+              <p className="text-[10px] font-bold text-[#e8c266] uppercase tracking-[0.18em] mt-1">Controle de acessos, dias de atendimento e expediente</p>
+            </div>
           </div>
-        </header>
+          <Button 
+            onClick={() => navigate("/sistema/usuarios/novo")}
+            className="w-full md:w-auto bg-[#d4a84b] hover:bg-[#e8c266] text-[#071a38] font-extrabold rounded-xl px-6 h-11 shadow-lg transition-all uppercase text-xs"
+          >
+            Novo Profissional
+          </Button>
+        </div>
+      </header>
+
+      <div className="max-w-6xl mx-auto px-3 md:px-8 pt-6 space-y-6">
 
         {loading ? (
-          <div className="flex justify-center py-20"><RefreshCw className="animate-spin text-emerald-600" size={36} /></div>
+          <div className="flex justify-center py-20"><RefreshCw className="animate-spin text-[#071a38]" size={36} /></div>
         ) : (
           <div className="space-y-6">
             {equipe.map((user) => {
@@ -202,10 +204,10 @@ export function Permissoes() {
                 : (typeof user.dias_atendimento === 'string' ? user.dias_atendimento.split(',') : []);
 
               return (
-                <Card key={user.id} className="border-none shadow-xl rounded-[2rem] overflow-hidden bg-white">
+                <Card key={user.id} className="border border-[#e2e6ef] shadow-sm rounded-3xl overflow-hidden bg-white">
                   
                   {/* CABEÇALHO DO CARD DO PROFISSIONAL */}
-                  <div className="bg-gray-900 px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="bg-[#071a38] px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#d4a84b]/25">
                     <div className="flex items-center gap-4 flex-1 w-full">
                       <div className="h-12 w-12 rounded-2xl flex items-center justify-center font-black text-white text-sm shadow-md shrink-0" style={{ backgroundColor: user.cor || '#3b82f6' }}>
                         {user.nome?.substring(0, 2).toUpperCase()}

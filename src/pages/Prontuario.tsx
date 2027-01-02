@@ -466,56 +466,57 @@ export function Prontuario() {
     } catch (err) { toast.error("Erro ao agendar."); } finally { setLoadingAgendamento(false); }
   };
 
-  if (loading && !paciente) return <div className="p-20 text-center font-black text-gray-400">Sincronizando SerClin...</div>;
+  if (loading && !paciente) return <div className="p-20 text-center font-bold text-[#071a38]">Sincronizando SerClin...</div>;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 md:p-10 font-sans text-left pb-20">
+    <div className="min-h-screen bg-[#f7f8fb] font-sans text-left text-[#071a38] pb-20">
       
-      {/* HEADER MOBILE */}
-      <header className="bg-white border-b p-4 flex items-center justify-between sticky top-0 z-40 shadow-sm pt-[calc(env(safe-area-inset-top,0px)+12px)] min-h-[calc(70px+env(safe-area-inset-top,0px))] -m-2 mb-4 md:hidden">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate("/sistema/pacientes")} className="p-2 -ml-2 text-gray-400"><ArrowLeft size={24} /></button>
-          <div className="text-left">
-            <h1 className="text-sm font-black uppercase text-gray-800 leading-none truncate max-w-[150px]">{paciente?.nome}</h1>
-            <p className="text-[9px] font-bold text-blue-600 uppercase mt-1 tracking-widest">Prontuário SerClin</p>
+      {/* HEADER UNIFICADO */}
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 px-4 md:px-10 py-3.5 sticky top-0 z-40 shadow-md pt-[calc(env(safe-area-inset-top,0px)+12px)]">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => navigate("/sistema/pacientes")} className="p-2 -ml-2 text-white/85 hover:text-white hover:bg-white/10 rounded-xl transition-colors shrink-0">
+              <ArrowLeft size={22} />
+            </button>
+            <div className="text-left min-w-0">
+              <h1 className="font-serif text-lg md:text-2xl font-semibold text-white leading-tight truncate">{paciente?.nome}</h1>
+              <p className="text-[10px] font-bold text-[#e8c266] uppercase tracking-[0.16em] mt-0.5">
+                Prontuário #{paciente?.id ?? id} • Instituto SerClin
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex gap-2">
-          <Button 
-            onClick={dispararContratoWhatsapp} 
-            size="icon" 
-            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-10 w-10 shadow-md"
-            title="Emitir Contrato via WhatsApp"
-          >
-            <Send size={16} />
-          </Button>
-          {meuPerfil?.permissao_agendar && <Button onClick={() => setIsAgendamentoOpen(true)} size="icon" className="bg-blue-600 rounded-xl h-10 w-10 shadow-md"><CalendarIcon size={18} /></Button>}
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button 
+              onClick={dispararContratoWhatsapp} 
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase text-xs px-3 md:px-5 rounded-xl h-10 shadow-md flex items-center gap-2"
+              title="Emitir Contrato via WhatsApp"
+            >
+              <FileText size={15} />
+              <span className="hidden sm:inline">Emitir Contrato</span>
+            </Button>
+            {meuPerfil?.permissao_agendar && (
+              <Button onClick={() => setIsAgendamentoOpen(true)} className="bg-[#d4a84b] hover:bg-[#e8c266] text-[#071a38] font-extrabold uppercase text-xs px-3 md:px-5 rounded-xl h-10 shadow-md flex items-center gap-2">
+                <CalendarIcon size={15} />
+                <span className="hidden sm:inline">Agendar</span>
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto space-y-4 md:space-y-8">
-        
-        {/* HEADER DESKTOP */}
-        <div className="hidden md:flex justify-between items-center gap-2">
-          <Button variant="ghost" onClick={() => navigate("/sistema/pacientes")} className="gap-2 text-gray-500 font-black uppercase text-xs"><ArrowLeft size={18} /> Voltar</Button>
-          <div className="flex gap-2">
-            <Button 
-              onClick={dispararContratoWhatsapp}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase text-[10px] px-6 rounded-full h-10 shadow-md flex items-center gap-2"
-            >
-              <FileText size={14} /> Emitir Contrato
-            </Button>
-            {meuPerfil?.permissao_agendar && <Button onClick={() => setIsAgendamentoOpen(true)} className="bg-[#1e3a8a] text-white font-black uppercase text-[10px] px-6 rounded-full h-10 shadow-md"><CalendarIcon size={14} className="mr-2" /> Agendar</Button>}
-          </div>
-        </div>
+      <div className="max-w-6xl mx-auto px-3 md:px-10 pt-6 space-y-4 md:space-y-8">
 
-        <div className="bg-white rounded-[2rem] p-4 md:p-8 shadow-sm border border-gray-100 flex flex-col md:flex-row gap-8 items-center">
-          <div className="w-24 h-24 bg-blue-50 rounded-3xl flex items-center justify-center border-2 border-white shadow-inner overflow-hidden shrink-0">
-            {paciente?.foto_url ? <img src={paciente.foto_url} className="w-full h-full object-cover" /> : <User size={40} className="text-blue-200" />}
+        <div className="bg-white rounded-3xl p-5 md:p-8 shadow-sm border border-[#e2e6ef] flex flex-col md:flex-row gap-6 md:gap-8 items-center">
+          <div className="w-24 h-24 bg-[#f7f8fb] rounded-3xl flex items-center justify-center border-2 border-[#d4a84b]/30 shadow-inner overflow-hidden shrink-0">
+            {paciente?.foto_url ? <img src={paciente.foto_url} className="w-full h-full object-cover" /> : <User size={40} className="text-[#071a38]/40" />}
           </div>
           <div className="flex-1 text-center md:text-left">
-            <div className="flex items-center justify-center md:justify-start gap-2">
-              <h1 className="text-2xl font-black text-gray-800 uppercase">{paciente?.nome}</h1>
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+              <h1 className="font-serif text-2xl md:text-3xl font-semibold text-[#071a38]">{paciente?.nome}</h1>
+              <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-3 py-0.5 text-xs font-black text-[#1e3a8a] uppercase tracking-wider tabular-nums">
+                Prontuário #{paciente?.id ?? id}
+              </span>
               <button onClick={() => setIsEditPacienteOpen(true)} className="text-gray-300 hover:text-blue-600"><Edit size={16}/></button>
             </div>
             <p className="text-sm font-bold text-gray-400 mt-1">Tel: {formatarTelefone(paciente?.telefone)} | CPF: {formatarCPF(paciente?.cpf)}</p>

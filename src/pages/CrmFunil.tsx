@@ -1501,97 +1501,98 @@ export function CrmFunil() {
   );
 
   return (
-    <main className="min-h-screen bg-[#f5f6f8] text-slate-900">
-      <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 md:py-7">
-        <header className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
-          <div className="h-1 bg-gradient-to-r from-[#1e3a8a] via-[#3656a3] to-[#c9a227]" />
+    <main className="min-h-screen bg-[#f7f8fb] text-[#071a38]">
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 shadow-md sticky top-0 z-40">
+        <div className="mx-auto max-w-7xl flex flex-col gap-4 px-4 py-4 md:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => window.location.assign("/sistema")}
+              aria-label="Ir para o início"
+              title="Voltar ao Painel"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20 ${FOCO}`}
+            >
+              <Home size={18} />
+            </button>
 
-          <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between lg:px-7">
-            <div className="flex items-center gap-3.5">
-              <button
-                type="button"
-                onClick={() => window.location.assign("/sistema")}
-                aria-label="Ir para o início"
-                title="Início"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#1e3a8a] transition hover:bg-slate-50 ${FOCO}`}
-              >
-                <Home size={18} />
-              </button>
-
+            <div className="h-11 w-11 shrink-0 rounded-full bg-white p-1.5 shadow-md ring-2 ring-[#d4a84b]/40 flex items-center justify-center">
               <img
                 src={logoSer2}
                 alt="SerClin"
-                className="h-12 w-12 shrink-0 object-contain"
+                className="h-full w-full object-contain"
               />
-
-              <div className="min-w-0">
-                <p className="font-serif text-xl font-black leading-none tracking-wide text-[#1e3a8a]">
-                  SERCLIN
-                </p>
-                <p className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                  Neuropsicologia integrada
-                </p>
-              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-[220px] flex-1 lg:flex-none">
-                <Search
-                  size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="search"
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  placeholder="Buscar atendimento..."
-                  aria-label="Buscar paciente, responsável, telefone ou serviço"
-                  className={`w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm transition placeholder:text-slate-400 focus:bg-white lg:w-64 ${FOCO}`}
-                />
-              </label>
-
-              <button
-                type="button"
-                onClick={abrirModalPesquisaPacientes}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 ${FOCO}`}
-              >
-                <Search size={14} />
-                Importar paciente
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalNovoAberto(true)}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#c9a227] px-3.5 text-xs font-bold text-[#172554] transition hover:brightness-95 ${FOCO}`}
-              >
-                <Plus size={15} />
-                Novo atendimento
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalAuditoriaAberto(true)}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 ${FOCO}`}
-              >
-                <ClipboardList size={14} />
-                Histórico
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void carregarContatos()}
-                disabled={loading}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#1e3a8a] px-3.5 text-xs font-semibold text-white transition hover:bg-[#172f70] disabled:opacity-50 ${FOCO}`}
-              >
-                <RefreshCw
-                  size={14}
-                  className={loading ? "animate-spin" : ""}
-                />
-                Atualizar
-              </button>
+            <div className="min-w-0">
+              <p className="font-serif text-xl md:text-2xl font-semibold leading-none tracking-tight text-white">
+                CRM Instituto SerClin
+              </p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e8c266]">
+                Neuropsicologia Integrada
+              </p>
             </div>
           </div>
-        </header>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-[220px] flex-1 lg:flex-none">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar atendimento..."
+                aria-label="Buscar paciente, responsável, telefone ou serviço"
+                className={`w-full rounded-xl border border-white/20 bg-white py-2.5 pl-9 pr-3 text-sm text-[#071a38] transition placeholder:text-slate-500 lg:w-64 ${FOCO}`}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={abrirModalPesquisaPacientes}
+              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 text-xs font-bold text-white transition hover:bg-white/20 ${FOCO}`}
+            >
+              <Search size={14} />
+              Importar paciente
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalNovoAberto(true)}
+              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#d4a84b] px-3.5 text-xs font-extrabold text-[#071a38] transition hover:bg-[#e8c266] ${FOCO}`}
+            >
+              <Plus size={15} />
+              Novo atendimento
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalAuditoriaAberto(true)}
+              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 text-xs font-bold text-white transition hover:bg-white/20 ${FOCO}`}
+            >
+              <ClipboardList size={14} />
+              Histórico
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void carregarContatos()}
+              disabled={loading}
+              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#d4a84b]/50 bg-[#0d2752] px-3.5 text-xs font-bold text-[#e8c266] transition hover:bg-[#133368] disabled:opacity-50 ${FOCO}`}
+            >
+              <RefreshCw
+                size={14}
+                className={loading ? "animate-spin" : ""}
+              />
+              Atualizar
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 md:py-7">
 
         {mensagem && (
           <div

@@ -25,7 +25,7 @@ import { Relatorios } from './pages/Relatorios';
 import { Checkin } from './pages/Checkin';
 import { Prontuario } from './pages/Prontuario';
 import { Validar } from './pages/Validar'; 
-import { Encaminhamentos } from './pages/Encaminhamentos';
+import { GestaoEquipe } from './pages/GestaoEquipe';
 import { ContratoPage } from './pages/ContratoPage';
 import { Assinar } from './pages/Assinar';
 
@@ -114,7 +114,7 @@ export function App() {
         <Route path="/sistema/pacientes/:id" element={ <PrivateRoute><Prontuario /></PrivateRoute> } />
         <Route path="/sistema/pacientes" element={ <PrivateRoute><Pacientes /></PrivateRoute> } />
         <Route path="/sistema/relatorios" element={ <PrivateRoute><Relatorios /></PrivateRoute> } />
-        <Route path="/sistema/encaminhamentos" element={<PrivateRoute><Encaminhamentos /></PrivateRoute>} />
+        <Route path="/sistema/equipe" element={ <PrivateRoute><GestaoEquipe /></PrivateRoute> } />
         
         {/* 📄 ROTA DO CONTRATO TERAPÊUTICO */}
         <Route path="/sistema/contrato" element={ <PrivateRoute><ContratoPage /></PrivateRoute> } />
@@ -128,12 +128,9 @@ export function App() {
         <Route path="/sistema/planos" element={ <PrivateRoute><Planos /></PrivateRoute> } />
         <Route path="/sistema/despesas" element={ <PrivateRoute><Despesas /></PrivateRoute> } />
         <Route path="/sistema/repasses" element={ <PrivateRoute><Repasses /></PrivateRoute> } />
-        <Route path="/sistema/fechamento" element={ <PrivateRoute><Fechamento /></PrivateRoute> } />
-        <Route path="/sistema/taxas" element={
-          <div className="min-h-screen bg-slate-50 p-6 md:p-12 flex items-center justify-center">
-            <CalculadoraTaxas />
-          </div>
-        } />
+        <Route path="/sistema/financeiro" element={ <PrivateRoute><Fechamento /></PrivateRoute> } />
+        <Route path="/sistema/fechamento" element={ <Navigate to="/sistema/financeiro" replace /> } />
+        <Route path="/sistema/taxas" element={ <PrivateRoute><CalculadoraTaxas /></PrivateRoute> } />
 
         {/* FORMULÁRIO DE NOVO CADASTRO DE PROFISSIONAL */}
         <Route path="/sistema/usuarios/novo" element={ <PrivateRoute><CadastroUsuario /></PrivateRoute> } />

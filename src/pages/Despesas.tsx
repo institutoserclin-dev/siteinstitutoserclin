@@ -81,60 +81,64 @@ export function Despesas() {
   const totalPendente = despesas.filter(d => d.status === "Pendente").reduce((acc, d) => acc + d.valor, 0);
 
   return (
-    <div className="p-6 max-w-6xl mx-auto font-sans space-y-8 animate-in fade-in duration-500 text-left">
+    <div className="min-h-screen bg-[#f7f8fb] text-[#071a38] font-sans text-left pb-16">
       
-      {/* CABEÇALHO COM BOTÃO VOLTAR E RESUMO */}
-      <header className="flex justify-between items-center">
-        <div className="flex items-center gap-4">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => navigate('/sistema')} 
-            className="rounded-full border-gray-200 hover:bg-gray-100 transition-colors"
-          >
-            <ArrowLeft size={16} className="mr-1" /> Voltar
-          </Button>
-          <div>
-            <h1 className="text-2xl font-black text-[#1e3a8a] uppercase flex items-center gap-3">
-              <Receipt className="text-red-500" size={28} /> Gestão de Despesas
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">Controle de saídas e vencimentos da SerClin.</p>
+      {/* CABEÇALHO UNIFICADO */}
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 shadow-md sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => navigate('/sistema')} 
+              className="rounded-xl text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <ArrowLeft size={18} className="mr-1" /> Voltar
+            </Button>
+            <div>
+              <h1 className="font-serif text-2xl md:text-3xl font-semibold text-white flex items-center gap-2.5 leading-none">
+                <Receipt className="text-[#e8c266]" size={24} /> Gestão de Despesas
+              </h1>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e8c266] mt-1">Controle de saídas e vencimentos da SerClin</p>
+            </div>
+          </div>
+          
+          <div className="rounded-2xl bg-red-500/20 border border-red-400/40 px-5 py-2.5">
+            <p className="text-[10px] font-bold text-red-200 uppercase tracking-widest">Total Pendente</p>
+            <p className="text-xl md:text-2xl font-extrabold text-white">{formatCurrency(totalPendente)}</p>
           </div>
         </div>
-        
-        <Card className="bg-red-50 border-red-100 px-6 py-3 shadow-sm">
-          <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">Total Pendente</p>
-          <p className="text-2xl font-black text-red-600">{formatCurrency(totalPendente)}</p>
-        </Card>
       </header>
 
+      <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-6 animate-in fade-in duration-500">
+
       {/* FORMULÁRIO DE CADASTRO CONSOLIDADO */}
-      <Card className="shadow-sm border-gray-100 overflow-hidden">
-        <CardHeader className="bg-gray-50/50 border-b">
-          <CardTitle className="text-xs font-black text-gray-400 uppercase">Nova Despesa / Pagamento</CardTitle>
+      <Card className="shadow-sm border border-[#e2e6ef] bg-white rounded-3xl overflow-hidden">
+        <CardHeader className="bg-[#f8fafc] border-b border-[#e2e6ef]">
+          <CardTitle className="text-xs font-extrabold text-[#071a38] uppercase tracking-wider">Nova Despesa / Pagamento</CardTitle>
         </CardHeader>
         <CardContent className="p-6">
           <form onSubmit={handleAddDespesa} className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
             <div className="md:col-span-1 space-y-1">
-              <label className="text-[10px] font-black text-gray-400 uppercase ml-1">Descrição</label>
-              <Input value={form.descricao} onChange={e => setForm({...form, descricao: e.target.value})} placeholder="Ex: Aluguel" required className="h-10 font-bold" />
+              <label className="text-[11px] font-bold text-[#334155] uppercase ml-1">Descrição</label>
+              <Input value={form.descricao} onChange={e => setForm({...form, descricao: e.target.value})} placeholder="Ex: Aluguel" required className="h-10 font-semibold text-[#071a38] border-[#d6dce8]" />
             </div>
             <div className="md:col-span-1 space-y-1">
-              <label className="text-[10px] font-black text-gray-400 uppercase ml-1">Recebedor</label>
-              <Input value={form.recebedor} onChange={e => setForm({...form, recebedor: e.target.value})} placeholder="Nome" required className="h-10 font-bold" />
+              <label className="text-[11px] font-bold text-[#334155] uppercase ml-1">Recebedor</label>
+              <Input value={form.recebedor} onChange={e => setForm({...form, recebedor: e.target.value})} placeholder="Nome" required className="h-10 font-semibold text-[#071a38] border-[#d6dce8]" />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black text-gray-400 uppercase ml-1">Valor (R$)</label>
-              <Input type="number" step="0.01" value={form.valor} onChange={e => setForm({...form, valor: e.target.value})} placeholder="0,00" required className="h-10 font-bold" />
+              <label className="text-[11px] font-bold text-[#334155] uppercase ml-1">Valor (R$)</label>
+              <Input type="number" step="0.01" value={form.valor} onChange={e => setForm({...form, valor: e.target.value})} placeholder="0,00" required className="h-10 font-semibold text-[#071a38] border-[#d6dce8]" />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black text-gray-400 uppercase ml-1">Vencimento</label>
-              <Input type="date" value={form.data_vencimento} onChange={e => setForm({...form, data_vencimento: e.target.value})} required className="h-10 font-bold" />
+              <label className="text-[11px] font-bold text-[#334155] uppercase ml-1">Vencimento</label>
+              <Input type="date" value={form.data_vencimento} onChange={e => setForm({...form, data_vencimento: e.target.value})} required className="h-10 font-semibold text-[#071a38] border-[#d6dce8]" />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-black text-gray-400 uppercase ml-1">Forma</label>
+              <label className="text-[11px] font-bold text-[#334155] uppercase ml-1">Forma</label>
               <Select value={form.forma_pagamento} onValueChange={v => setForm({...form, forma_pagamento: v})}>
-                <SelectTrigger className="h-10 font-bold"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-10 font-semibold text-[#071a38] border-[#d6dce8]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Pix">Pix</SelectItem>
                   <SelectItem value="Dinheiro">Dinheiro</SelectItem>
@@ -142,7 +146,7 @@ export function Despesas() {
                 </SelectContent>
               </Select>
             </div>
-            <Button type="submit" disabled={loading} className="bg-[#1e3a8a] hover:bg-black h-10 font-black uppercase text-xs">
+            <Button type="submit" disabled={loading} className="bg-[#071a38] hover:bg-[#0d2752] text-white h-10 font-bold uppercase text-xs rounded-xl">
               {loading ? <RefreshCw className="animate-spin" /> : "Lançar"}
             </Button>
           </form>
@@ -150,10 +154,10 @@ export function Despesas() {
       </Card>
 
       {/* TABELA DE GESTÃO COMPLETA */}
-      <Card className="shadow-sm border-gray-100 overflow-hidden">
+      <Card className="shadow-sm border border-[#e2e6ef] bg-white rounded-3xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-gray-50 text-[10px] font-black uppercase text-gray-400 border-b">
+            <thead className="bg-[#f8fafc] text-[11px] font-extrabold uppercase text-[#334155] border-b border-[#e2e6ef]">
               <tr>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Vencimento</th>
@@ -163,32 +167,32 @@ export function Despesas() {
                 <th className="px-6 py-4 text-center">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 font-bold">
+            <tbody className="divide-y divide-[#e2e6ef] font-semibold">
               {despesas.map(item => (
-                <tr key={item.id} className={`hover:bg-gray-50/50 transition-colors ${item.status === 'Pago' ? 'opacity-60' : ''}`}>
+                <tr key={item.id} className={`hover:bg-[#f7f8fb] transition-colors ${item.status === 'Pago' ? 'opacity-70' : ''}`}>
                   <td className="px-6 py-4">
                     <button 
                       onClick={() => toggleStatus(item.id, item.status)} 
-                      className={`flex items-center gap-2 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter transition-all ${item.status === 'Pago' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700 hover:bg-emerald-50'}`}
+                      className={`flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all ${item.status === 'Pago' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800 hover:bg-emerald-50'}`}
                     >
                       {item.status === 'Pago' ? <CheckCircle size={12} /> : <AlertCircle size={12} />}
                       {item.status}
                     </button>
                   </td>
-                  <td className="px-6 py-4 text-gray-600">
+                  <td className="px-6 py-4 text-[#334155]">
                     <div className="flex items-center gap-2">
-                      <Calendar size={14} className="text-gray-300" /> 
+                      <Calendar size={14} className="text-[#b8892d]" /> 
                       {format(new Date(item.data_vencimento), "dd/MM/yyyy")}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-gray-400 uppercase text-[10px]">{item.forma_pagamento}</td>
+                  <td className="px-6 py-4 text-[#475569] uppercase text-xs">{item.forma_pagamento}</td>
                   <td className="px-6 py-4">
-                    <p className="font-black text-[#1e3a8a] uppercase text-xs">{item.descricao}</p>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase">{item.recebedor}</p>
+                    <p className="font-bold text-[#071a38] uppercase text-xs">{item.descricao}</p>
+                    <p className="text-[11px] text-[#475569] font-semibold uppercase">{item.recebedor}</p>
                   </td>
-                  <td className="px-6 py-4 text-gray-700">{formatCurrency(item.valor)}</td>
+                  <td className="px-6 py-4 text-[#071a38] font-bold">{formatCurrency(item.valor)}</td>
                   <td className="px-6 py-4 text-center">
-                    <button onClick={() => deleteDespesa(item.id)} className="text-gray-300 hover:text-red-500 transition-colors">
+                    <button onClick={() => deleteDespesa(item.id)} className="text-slate-400 hover:text-red-600 transition-colors">
                       <Trash2 size={18} />
                     </button>
                   </td>
@@ -197,10 +201,11 @@ export function Despesas() {
             </tbody>
           </table>
           {despesas.length === 0 && (
-            <div className="p-10 text-center text-gray-400 italic text-sm">Nenhuma despesa lançada.</div>
+            <div className="p-10 text-center text-[#475569] italic text-sm">Nenhuma despesa lançada.</div>
           )}
         </div>
       </Card>
+      </div>
     </div>
   );
 }

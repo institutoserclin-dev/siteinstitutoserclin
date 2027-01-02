@@ -537,18 +537,20 @@ export function ContratoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
-      <header className="bg-white border-b px-4 md:px-8 shadow-sm sticky top-0 z-40">
+    <div className="min-h-screen bg-[#f7f8fb] text-[#071a38] flex flex-col font-sans">
+      <header className="bg-[#071a38] text-white border-b border-[#d4a84b]/30 px-4 md:px-8 shadow-md sticky top-0 z-40">
         <div className="flex justify-between items-center h-[80px] max-w-[1400px] mx-auto">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
-              <ArrowLeft size={22} className="text-[#1e3a8a]" />
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl text-white/85 hover:text-white hover:bg-white/10">
+              <ArrowLeft size={22} />
             </Button>
             <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/sistema')}>
-              <img src={logoSer2} className="w-10 h-10 object-contain" alt="SerClin" />
+              <div className="w-10 h-10 rounded-full bg-white p-1.5 shadow-md ring-2 ring-[#d4a84b]/40 flex items-center justify-center shrink-0">
+                <img src={logoSer2} className="w-full h-full object-contain" alt="SerClin" />
+              </div>
               <div>
-                <h1 className="text-base font-black text-[#1e3a8a] uppercase leading-none">Emissão de Contrato</h1>
-                <p className="text-[10px] text-gray-400 font-bold uppercase mt-0.5">Gestão de Documentação e Assinaturas</p>
+                <h1 className="font-serif text-xl md:text-2xl font-semibold text-white leading-none">Emissão de Contrato</h1>
+                <p className="text-[10px] text-[#e8c266] font-bold uppercase tracking-[0.16em] mt-1">Gestão de Documentação e Assinaturas</p>
               </div>
             </div>
           </div>
@@ -556,8 +558,7 @@ export function ContratoPage() {
           <div className="flex gap-2">
             <Button
               onClick={gerarContratoPDF}
-              variant="outline"
-              className="border-blue-200 text-[#1e3a8a] hover:bg-blue-50 font-black rounded-xl h-11 px-4 shadow-sm flex items-center gap-2 uppercase text-xs"
+              className="bg-[#d4a84b] hover:bg-[#e8c266] text-[#071a38] font-extrabold rounded-xl h-10 px-4 shadow-md flex items-center gap-2 uppercase text-xs"
             >
               <Download size={16} /> Baixar PDF
             </Button>
@@ -567,9 +568,9 @@ export function ContratoPage() {
 
       <main className="flex-1 p-4 md:p-8 max-w-[1400px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
         <div className="lg:col-span-5 space-y-5">
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white p-6 space-y-4">
-            <h2 className="text-sm font-black text-[#1e3a8a] uppercase tracking-wider flex items-center gap-2">
-              <User size={18} className="text-blue-600" /> Dados do Contrato
+          <Card className="rounded-3xl border border-[#e2e6ef] shadow-sm bg-white p-6 space-y-4">
+            <h2 className="text-sm font-extrabold text-[#071a38] uppercase tracking-wider flex items-center gap-2">
+              <User size={18} className="text-[#b8892d]" /> Dados do Contrato
             </h2>
 
             <div className="space-y-1 relative">
